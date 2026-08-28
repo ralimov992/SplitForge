@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+*.whl
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Docker
+.docker/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Generated output (runtime, not committed)
+output/
+*.tmp
+
+# Logs
+*.log
+
+# Node (if ever used for tooling)
+node_modules/

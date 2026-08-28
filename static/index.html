@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SplitForge</title>
+    <style>
+        :root {
+            --bg: #0B0F1A;
+            --surface: #111318;
+            --surface-2: #161B22;
+            --border: rgba(255,255,255,0.08);
+            --text: #E6E8EB;
+            --text-muted: #9AA3AE;
+            --accent: #7C3AED;
+            --accent-hover: #6D28D9;
+            --accent-fg: #FFFFFF;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', ui-sans-serif, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 3rem 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--text);
+        }
+
+        .service-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .service-group {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+
+        .service-group h3 {
+            font-size: 1rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1rem;
+        }
+
+        .service-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0;
+            cursor: pointer;
+        }
+
+        .service-item input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .service-item label {
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .service-item .count {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .controls {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .format-selector {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .format-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .format-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
+        }
+
+        .format-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .generate-btn {
+            background: var(--accent);
+            color: var(--accent-fg);
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+        }
+
+        .generate-btn:hover:not(:disabled) {
+            background: var(--accent-hover);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .progress {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: none;
+        }
+
+        .progress.visible {
+            display: block;
+        }
+
+        .progress-bar {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 0.75rem;
+        }
+
+        .progress-segment {
+            flex: 1;
+            height: 24px;
+            background: var(--surface-2);
+            border-radius: 4px;
+            transition: background 0.4s ease-in-out, box-shadow 0.4s ease-in-out;
+        }
+
+        .progress-segment.filled {
+            background: var(--accent);
+            box-shadow: 0 0 8px rgba(124, 58, 237, 0.4);
+        }
+
+        .progress-text {
+            color: var(--text-muted);
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        .message {
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            display: none;
+        }
+
+        .message.visible {
+            display: block;
+        }
+
+        .message.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .message.success {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 2rem; }
+            .service-grid { grid-template-columns: 1fr; }
+            .format-selector { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>SplitForge</h1>
+        <p>IP-листы для split tunneling</p>
+    </header>
+
+    <main>
+        <div id="message" class="message"></div>
+
+        <section>
+            <h2>Сервисы</h2>
+            <div class="service-grid" id="service-grid"></div>
+        </section>
+
+        <section class="controls">
+            <h2>Формат</h2>
+            <div class="format-selector" id="format-selector">
+                <button class="format-btn active" data-format="amnezia">Amnezia</button>
+                <button class="format-btn" data-format="mikrotik">MikroTik</button>
+                <button class="format-btn" data-format="text">Text</button>
+                <button class="format-btn" data-format="comma">Comma</button>
+                <button class="format-btn" data-format="json">JSON</button>
+            </div>
+            <button class="generate-btn" id="generate-btn" disabled>Получить список</button>
+        </section>
+
+        <section class="progress" id="progress">
+            <div class="progress-bar" id="progress-bar"></div>
+            <p class="progress-text" id="progress-text">Получение данных... 0%</p>
+        </section>
+    </main>
+
+    <script>
+        const SEGMENTS = 15;
+        let selectedFormat = "amnezia";
+        let services = [];
+        let progressInterval = null;
+
+        const serviceGrid = document.getElementById("service-grid");
+        const formatSelector = document.getElementById("format-selector");
+        const generateBtn = document.getElementById("generate-btn");
+        const progressBar = document.getElementById("progress-bar");
+        const progress = document.getElementById("progress");
+        const progressText = document.getElementById("progress-text");
+        const messageEl = document.getElementById("message");
+
+        const groups = {
+            "Cloud": ["aws", "gcp", "azure", "cloudflare", "hetzner", "hetzner_platform"],
+            "AI": ["openai", "claude", "grok", "exa"],
+            "Соцсети": ["youtube", "facebook", "whatsapp", "x_com", "instagram", "linkedin", "twitter", "twitch", "discord"],
+            "Файлообмен": ["dropbox"],
+            "Другое": ["github", "rutracker"],
+        };
+
+        function showMessage(text, type = "error") {
+            messageEl.textContent = text;
+            messageEl.className = `message visible ${type}`;
+            setTimeout(() => { messageEl.className = "message"; }, 5000);
+        }
+
+        async function loadServices() {
+            try {
+                const res = await fetch("/api/services");
+                if (!res.ok) throw new Error("Failed to load services");
+                services = await res.json();
+                renderServices();
+            } catch (e) {
+                showMessage("Ошибка загрузки сервисов: " + e.message);
+            }
+        }
+
+        function renderServices() {
+            serviceGrid.innerHTML = "";
+            for (const [group, names] of Object.entries(groups)) {
+                const groupServices = services.filter(s => names.includes(s.name));
+                if (groupServices.length === 0) continue;
+
+                const div = document.createElement("div");
+                div.className = "service-group";
+                div.innerHTML = `<h3>${group}</h3>`;
+
+                for (const svc of groupServices) {
+                    const item = document.createElement("div");
+                    item.className = "service-item";
+                    item.innerHTML = `
+                        <input type="checkbox" id="svc-${svc.name}" value="${svc.name}">
+                        <label for="svc-${svc.name}">${svc.label}</label>
+                        <span class="count">${svc.count}</span>
+                    `;
+                    div.appendChild(item);
+                }
+                serviceGrid.appendChild(div);
+            }
+            updateButton();
+        }
+
+        function getSelectedServices() {
+            return Array.from(serviceGrid.querySelectorAll("input:checked")).map(cb => cb.value);
+        }
+
+        function updateButton() {
+            generateBtn.disabled = getSelectedServices().length === 0;
+        }
+
+        function initProgressBar() {
+            progressBar.innerHTML = "";
+            for (let i = 0; i < SEGMENTS; i++) {
+                const seg = document.createElement("div");
+                seg.className = "progress-segment";
+                progressBar.appendChild(seg);
+            }
+        }
+
+        function animateProgress() {
+            const segments = progressBar.querySelectorAll(".progress-segment");
+            let idx = 0;
+            progressText.textContent = "Получение данных... 0%";
+            progressInterval = setInterval(() => {
+                if (idx < segments.length) {
+                    segments[idx].classList.add("filled");
+                    const pct = Math.round(((idx + 1) / segments.length) * 100);
+                    progressText.textContent = `Получение данных... ${pct}%`;
+                    idx++;
+                } else {
+                    clearInterval(progressInterval);
+                }
+            }, 800);
+        }
+
+        async function generate() {
+            const selected = getSelectedServices();
+            if (selected.length === 0) return;
+
+            generateBtn.disabled = true;
+            progress.classList.add("visible");
+            initProgressBar();
+            animateProgress();
+
+            try {
+                const res = await fetch("/api/generate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ services: selected, format: selectedFormat }),
+                });
+
+                if (res.status === 429) {
+                    const data = await res.json();
+                    showMessage(data.detail || "Rate limit");
+                    return;
+                }
+
+                if (!res.ok) {
+                    const data = await res.json().catch(() => null);
+                    showMessage(data?.detail || `Error ${res.status}`);
+                    return;
+                }
+
+                const blob = await res.blob();
+                const cd = res.headers.get("Content-Disposition") || "";
+                const match = cd.match(/filename="?(.+?)"?$/);
+                const filename = match ? match[1] : "splitforge.txt";
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+
+                showMessage("Файл скачан!", "success");
+            } catch (e) {
+                showMessage("Ошибка: " + e.message);
+            } finally {
+                if (progressInterval) clearInterval(progressInterval);
+                progress.classList.remove("visible");
+                generateBtn.disabled = false;
+            }
+        }
+
+        serviceGrid.addEventListener("change", updateButton);
+        formatSelector.addEventListener("click", (e) => {
+            const btn = e.target.closest(".format-btn");
+            if (!btn) return;
+            formatSelector.querySelectorAll(".format-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            selectedFormat = btn.dataset.format;
+        });
+        generateBtn.addEventListener("click", generate);
+
+        loadServices();
+    </script>
+</body>
+</html>
