@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +9,7 @@
             --bg: #0B0F1A;
             --surface: #111318;
             --surface-2: #161B22;
+            --surface-alt: #0F1319;
             --border: rgba(255,255,255,0.08);
             --text: #E6E8EB;
             --text-muted: #9AA3AE;
@@ -28,13 +29,19 @@
         }
 
         header {
-            text-align: center;
-            padding: 3rem 1rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem 1.5rem;
             border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            background: var(--bg);
+            z-index: 100;
         }
 
         header h1 {
-            font-size: 2.5rem;
+            font-size: 1.5rem;
             font-weight: 700;
             background: linear-gradient(135deg, var(--accent), #a78bfa);
             -webkit-background-clip: text;
@@ -42,69 +49,109 @@
             background-clip: text;
         }
 
-        header p {
+        .lang-switch {
+            display: flex;
+            gap: 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .lang-btn {
+            background: transparent;
+            border: none;
             color: var(--text-muted);
-            margin-top: 0.5rem;
-            font-size: 1.1rem;
+            padding: 0.4rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .lang-btn:hover {
+            color: var(--text);
+            background: var(--surface-2);
+        }
+
+        .lang-btn.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .subtitle {
+            text-align: center;
+            padding: 1.5rem 1rem 0.5rem;
+            color: var(--text-muted);
+            font-size: 1rem;
         }
 
         main {
             max-width: 1200px;
             margin: 0 auto;
-            padding: 2rem 1rem;
+            padding: 0 0 3rem;
         }
 
         h2 {
-            font-size: 1.5rem;
-            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+            padding: 1rem 1.5rem;
             color: var(--text);
+        }
+
+        .service-group {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .service-group:nth-child(odd) {
+            background: var(--surface);
+        }
+
+        .service-group:nth-child(even) {
+            background: var(--surface-alt);
+        }
+
+        .service-group-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
         }
 
         .service-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 2rem;
-        }
-
-        .service-group {
-            background: var(--surface);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 1.5rem;
-        }
-
-        .service-group h3 {
-            font-size: 1rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 1rem;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 0.25rem 1.5rem;
         }
 
         .service-item {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            padding: 0.5rem 0;
+            gap: 0.5rem;
+            padding: 0.4rem 0;
             cursor: pointer;
         }
 
         .service-item input[type="checkbox"] {
             accent-color: var(--accent);
-            width: 18px;
-            height: 18px;
+            width: 16px;
+            height: 16px;
             cursor: pointer;
+            flex-shrink: 0;
         }
 
         .service-item label {
             cursor: pointer;
-            flex: 1;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
-        .service-item .count {
-            color: var(--text-muted);
-            font-size: 0.85rem;
+        .controls-wrapper {
+            padding: 1.5rem;
         }
 
         .controls {
@@ -112,24 +159,34 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 1.5rem;
-            margin-bottom: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .format-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
         }
 
         .format-selector {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.75rem;
-            margin-bottom: 1rem;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
         }
 
         .format-btn {
             background: var(--surface-2);
             border: 1px solid var(--border);
             color: var(--text-muted);
-            padding: 0.5rem 1rem;
+            padding: 0.45rem 1rem;
             border-radius: 8px;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
             transition: all 0.2s;
         }
 
@@ -148,9 +205,9 @@
             background: var(--accent);
             color: var(--accent-fg);
             border: none;
-            padding: 1rem 2rem;
+            padding: 0.9rem 2rem;
             border-radius: 10px;
-            font-size: 1.1rem;
+            font-size: 1rem;
             font-weight: 600;
             cursor: pointer;
             width: 100%;
@@ -170,8 +227,7 @@
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 1.5rem;
-            margin-bottom: 2rem;
+            padding: 1.25rem;
             display: none;
         }
 
@@ -181,15 +237,15 @@
 
         .progress-bar {
             display: flex;
-            gap: 4px;
-            margin-bottom: 0.75rem;
+            gap: 3px;
+            margin-bottom: 0.6rem;
         }
 
         .progress-segment {
             flex: 1;
-            height: 24px;
+            height: 20px;
             background: var(--surface-2);
-            border-radius: 4px;
+            border-radius: 3px;
             transition: background 0.4s ease-in-out, box-shadow 0.4s ease-in-out;
         }
 
@@ -201,14 +257,15 @@
         .progress-text {
             color: var(--text-muted);
             text-align: center;
-            font-size: 0.9rem;
+            font-size: 0.85rem;
         }
 
         .message {
-            padding: 1rem 1.5rem;
+            padding: 0.8rem 1.25rem;
             border-radius: 10px;
-            margin-bottom: 1rem;
+            margin: 1rem 1.5rem 0;
             display: none;
+            font-size: 0.9rem;
         }
 
         .message.visible {
@@ -227,43 +284,97 @@
             color: #86efac;
         }
 
-        @media (max-width: 768px) {
-            header h1 { font-size: 2rem; }
-            .service-grid { grid-template-columns: 1fr; }
-            .format-selector { flex-direction: column; }
+        @media (max-width: 600px) {
+            header {
+                padding: 1rem;
+            }
+
+            header h1 {
+                font-size: 1.25rem;
+            }
+
+            .subtitle {
+                font-size: 0.85rem;
+                padding: 1rem 0.75rem 0.25rem;
+            }
+
+            .service-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.15rem 0.75rem;
+            }
+
+            .service-item label {
+                font-size: 0.85rem;
+            }
+
+            .service-group {
+                padding: 1rem;
+            }
+
+            .controls-wrapper {
+                padding: 1rem;
+            }
+
+            .controls {
+                padding: 1rem;
+            }
+
+            .format-selector {
+                gap: 0.4rem;
+            }
+
+            .format-btn {
+                padding: 0.4rem 0.75rem;
+                font-size: 0.8rem;
+            }
+
+            .generate-btn {
+                padding: 0.8rem 1rem;
+                font-size: 0.95rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .service-grid {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
     <header>
         <h1>SplitForge</h1>
-        <p>IP-листы для split tunneling</p>
+        <div class="lang-switch">
+            <button class="lang-btn active" data-lang="en">EN</button>
+            <button class="lang-btn" data-lang="ru">RU</button>
+        </div>
     </header>
+
+    <p class="subtitle" id="subtitle"></p>
 
     <main>
         <div id="message" class="message"></div>
 
-        <section>
-            <h2>Сервисы</h2>
-            <div class="service-grid" id="service-grid"></div>
-        </section>
+        <div id="service-groups"></div>
 
-        <section class="controls">
-            <h2>Формат</h2>
-            <div class="format-selector" id="format-selector">
-                <button class="format-btn active" data-format="amnezia">Amnezia</button>
-                <button class="format-btn" data-format="mikrotik">MikroTik</button>
-                <button class="format-btn" data-format="text">Text</button>
-                <button class="format-btn" data-format="comma">Comma</button>
-                <button class="format-btn" data-format="json">JSON</button>
+        <div class="controls-wrapper">
+            <div class="controls">
+                <div class="format-label" id="format-title"></div>
+                <div class="format-selector" id="format-selector">
+                    <button class="format-btn active" data-format="amnezia">Amnezia</button>
+                    <button class="format-btn" data-format="mikrotik">MikroTik</button>
+                    <button class="format-btn" data-format="text">Text</button>
+                    <button class="format-btn" data-format="comma">Comma</button>
+                    <button class="format-btn" data-format="json">JSON</button>
+                </div>
+                <button class="generate-btn" id="generate-btn" disabled></button>
             </div>
-            <button class="generate-btn" id="generate-btn" disabled>Получить список</button>
-        </section>
 
-        <section class="progress" id="progress">
-            <div class="progress-bar" id="progress-bar"></div>
-            <p class="progress-text" id="progress-text">Получение данных... 0%</p>
-        </section>
+            <div class="progress" id="progress">
+                <div class="progress-bar" id="progress-bar"></div>
+                <p class="progress-text" id="progress-text"></p>
+            </div>
+        </div>
     </main>
 
     <script>
@@ -271,8 +382,9 @@
         let selectedFormat = "amnezia";
         let services = [];
         let progressInterval = null;
+        let lang = localStorage.getItem("splitforge-lang") || "en";
 
-        const serviceGrid = document.getElementById("service-grid");
+        const serviceGroups = document.getElementById("service-groups");
         const formatSelector = document.getElementById("format-selector");
         const generateBtn = document.getElementById("generate-btn");
         const progressBar = document.getElementById("progress-bar");
@@ -280,17 +392,68 @@
         const progressText = document.getElementById("progress-text");
         const messageEl = document.getElementById("message");
 
+        const i18n = {
+            en: {
+                subtitle: "IP lists for split tunneling",
+                format: "Format",
+                generate: "Get list",
+                downloading: "Downloading...",
+                downloaded: "File downloaded!",
+                errorLoad: "Failed to load services: ",
+                errorGen: "Error: ",
+                rateLimit: "Rate limit: wait ",
+                progress: "Fetching data... ",
+                groups: {
+                    "Cloud": "Cloud",
+                    "AI": "AI",
+                    "Social": "Social",
+                    "Files": "Files",
+                    "Other": "Other"
+                }
+            },
+            ru: {
+                subtitle: "IP-листы для split tunneling",
+                format: "Формат",
+                generate: "Получить список",
+                downloading: "Скачивание...",
+                downloaded: "Файл скачан!",
+                errorLoad: "Ошибка загрузки сервисов: ",
+                errorGen: "Ошибка: ",
+                rateLimit: "Подождите ",
+                progress: "Получение данных... ",
+                groups: {
+                    "Cloud": "Облака",
+                    "AI": "ИИ",
+                    "Social": "Соцсети",
+                    "Files": "Файлы",
+                    "Other": "Другое"
+                }
+            }
+        };
+
         const groups = {
             "Cloud": ["aws", "gcp", "azure", "cloudflare", "hetzner", "hetzner_platform"],
             "AI": ["openai", "claude", "grok", "exa"],
-            "Соцсети": ["youtube", "facebook", "whatsapp", "x_com", "instagram", "linkedin", "twitter", "twitch", "discord"],
-            "Файлообмен": ["dropbox"],
-            "Другое": ["github", "rutracker"],
+            "Social": ["youtube", "facebook", "whatsapp", "x_com", "instagram", "linkedin", "twitter", "twitch", "discord"],
+            "Files": ["dropbox"],
+            "Other": ["github", "rutracker"]
         };
+
+        function t() { return i18n[lang]; }
+
+        function applyLang() {
+            document.getElementById("subtitle").textContent = t().subtitle;
+            document.getElementById("format-title").textContent = t().format;
+            generateBtn.textContent = t().generate;
+            document.querySelectorAll(".lang-btn").forEach(b => {
+                b.classList.toggle("active", b.dataset.lang === lang);
+            });
+            if (services.length) renderServices();
+        }
 
         function showMessage(text, type = "error") {
             messageEl.textContent = text;
-            messageEl.className = `message visible ${type}`;
+            messageEl.className = "message visible " + type;
             setTimeout(() => { messageEl.className = "message"; }, 5000);
         }
 
@@ -299,43 +462,51 @@
                 const res = await fetch("/api/services");
                 if (!res.ok) throw new Error("Failed to load services");
                 services = await res.json();
-                renderServices();
+                applyLang();
             } catch (e) {
-                showMessage("Ошибка загрузки сервисов: " + e.message);
+                showMessage(t().errorLoad + e.message);
             }
         }
 
         function renderServices() {
-            serviceGrid.innerHTML = "";
-            for (const [group, names] of Object.entries(groups)) {
+            serviceGroups.innerHTML = "";
+            for (const [groupKey, names] of Object.entries(groups)) {
                 const groupServices = services.filter(s => names.includes(s.name));
                 if (groupServices.length === 0) continue;
 
                 const div = document.createElement("div");
                 div.className = "service-group";
-                div.innerHTML = `<h3>${group}</h3>`;
+
+                const label = document.createElement("div");
+                label.className = "service-group-label";
+                label.textContent = t().groups[groupKey] || groupKey;
+                div.appendChild(label);
+
+                const grid = document.createElement("div");
+                grid.className = "service-grid";
 
                 for (const svc of groupServices) {
                     const item = document.createElement("div");
                     item.className = "service-item";
-                    item.innerHTML = `
-                        <input type="checkbox" id="svc-${svc.name}" value="${svc.name}">
-                        <label for="svc-${svc.name}">${svc.label}</label>
-                        <span class="count">${svc.count}</span>
-                    `;
-                    div.appendChild(item);
+                    item.innerHTML =
+                        '<input type="checkbox" id="svc-' + svc.name + '" value="' + svc.name + '">' +
+                        '<label for="svc-' + svc.name + '">' + svc.label + '</label>';
+                    grid.appendChild(item);
                 }
-                serviceGrid.appendChild(div);
+
+                div.appendChild(grid);
+                serviceGroups.appendChild(div);
             }
             updateButton();
         }
 
         function getSelectedServices() {
-            return Array.from(serviceGrid.querySelectorAll("input:checked")).map(cb => cb.value);
+            return Array.from(serviceGroups.querySelectorAll("input:checked")).map(cb => cb.value);
         }
 
         function updateButton() {
-            generateBtn.disabled = getSelectedServices().length === 0;
+            const n = getSelectedServices().length;
+            generateBtn.disabled = n === 0;
         }
 
         function initProgressBar() {
@@ -350,12 +521,12 @@
         function animateProgress() {
             const segments = progressBar.querySelectorAll(".progress-segment");
             let idx = 0;
-            progressText.textContent = "Получение данных... 0%";
+            progressText.textContent = t().progress + "0%";
             progressInterval = setInterval(() => {
                 if (idx < segments.length) {
                     segments[idx].classList.add("filled");
                     const pct = Math.round(((idx + 1) / segments.length) * 100);
-                    progressText.textContent = `Получение данных... ${pct}%`;
+                    progressText.textContent = t().progress + pct + "%";
                     idx++;
                 } else {
                     clearInterval(progressInterval);
@@ -368,6 +539,7 @@
             if (selected.length === 0) return;
 
             generateBtn.disabled = true;
+            generateBtn.textContent = t().downloading;
             progress.classList.add("visible");
             initProgressBar();
             animateProgress();
@@ -376,18 +548,18 @@
                 const res = await fetch("/api/generate", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ services: selected, format: selectedFormat }),
+                    body: JSON.stringify({ services: selected, format: selectedFormat })
                 });
 
                 if (res.status === 429) {
                     const data = await res.json();
-                    showMessage(data.detail || "Rate limit");
+                    showMessage(t().rateLimit + (data.detail || ""));
                     return;
                 }
 
                 if (!res.ok) {
                     const data = await res.json().catch(() => null);
-                    showMessage(data?.detail || `Error ${res.status}`);
+                    showMessage(t().errorGen + (data?.detail || res.status));
                     return;
                 }
 
@@ -403,17 +575,26 @@
                 a.click();
                 URL.revokeObjectURL(url);
 
-                showMessage("Файл скачан!", "success");
+                showMessage(t().downloaded, "success");
             } catch (e) {
-                showMessage("Ошибка: " + e.message);
+                showMessage(t().errorGen + e.message);
             } finally {
                 if (progressInterval) clearInterval(progressInterval);
                 progress.classList.remove("visible");
-                generateBtn.disabled = false;
+                generateBtn.textContent = t().generate;
+                updateButton();
             }
         }
 
-        serviceGrid.addEventListener("change", updateButton);
+        document.querySelectorAll(".lang-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+                lang = btn.dataset.lang;
+                localStorage.setItem("splitforge-lang", lang);
+                applyLang();
+            });
+        });
+
+        serviceGroups.addEventListener("change", updateButton);
         formatSelector.addEventListener("click", (e) => {
             const btn = e.target.closest(".format-btn");
             if (!btn) return;
