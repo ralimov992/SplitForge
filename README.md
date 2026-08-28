@@ -91,6 +91,8 @@ Scripts accept an optional output path:
 python3 youtube_update.py /path/to/output.json
 ```
 
+How each service's IP ranges are determined (official APIs, BGP/ASN, DNS resolution): [services/README.md](services/README.md)
+
 ## Project Structure
 
 ```
