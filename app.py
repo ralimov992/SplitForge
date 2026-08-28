@@ -21,6 +21,15 @@ app = FastAPI(title="SplitForge")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SERVICES_DIR = os.path.join(BASE_DIR, "services")
 
+LABEL_OVERRIDES = {
+    "aws": "AWS",
+    "gcp": "GCP",
+    "digitalocean": "DigitalOcean",
+    "z_ai": "Z.ai",
+    "x_com": "X.com",
+    "openrouter": "OpenRouter",
+}
+
 _last_generate_time = 0
 RATE_LIMIT_SECONDS = 120
 
@@ -45,7 +54,7 @@ def load_services():
             try:
                 with open(jf) as f:
                     data = json.load(f)
-                label = d.replace("_", " ").replace("-", " ").title()
+                label = LABEL_OVERRIDES.get(d, d.replace("_", " ").replace("-", " ").title())
                 result.append({"name": d, "label": label, "count": len(data)})
             except json.JSONDecodeError:
                 pass
