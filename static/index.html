@@ -118,6 +118,13 @@
             text-transform: uppercase;
             letter-spacing: 0.1em;
             margin-bottom: 0.75rem;
+            cursor: pointer;
+            user-select: none;
+            transition: opacity 0.2s;
+        }
+
+        .service-group-label:hover {
+            opacity: 0.75;
         }
 
         .service-grid {
@@ -160,6 +167,34 @@
             border-radius: 12px;
             padding: 1.5rem;
             margin-bottom: 1.5rem;
+        }
+
+        .format-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+
+        .format-header .format-label {
+            margin-bottom: 0;
+        }
+
+        .select-all-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.3rem 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .select-all-btn:hover {
+            border-color: var(--accent);
+            color: var(--text);
         }
 
         .format-label {
@@ -359,7 +394,10 @@
 
         <div class="controls-wrapper">
             <div class="controls">
-                <div class="format-label" id="format-title"></div>
+                <div class="format-header">
+                    <div class="format-label" id="format-title"></div>
+                    <button class="select-all-btn" id="select-all-btn"></button>
+                </div>
                 <div class="format-selector" id="format-selector">
                     <button class="format-btn active" data-format="amnezia">Amnezia</button>
                     <button class="format-btn" data-format="mikrotik">MikroTik</button>
@@ -391,11 +429,13 @@
         const progress = document.getElementById("progress");
         const progressText = document.getElementById("progress-text");
         const messageEl = document.getElementById("message");
+        const selectAllBtn = document.getElementById("select-all-btn");
 
         const i18n = {
             en: {
                 subtitle: "IP lists for split tunneling",
                 format: "Format",
+                selectAll: "Select all",
                 generate: "Get list",
                 downloading: "Downloading...",
                 downloaded: "File downloaded!",
@@ -414,6 +454,7 @@
             ru: {
                 subtitle: "IP-листы для split tunneling",
                 format: "Формат",
+                selectAll: "Хочу всё",
                 generate: "Получить список",
                 downloading: "Скачивание...",
                 downloaded: "Файл скачан!",
@@ -444,6 +485,7 @@
         function applyLang() {
             document.getElementById("subtitle").textContent = t().subtitle;
             document.getElementById("format-title").textContent = t().format;
+            selectAllBtn.textContent = t().selectAll;
             generateBtn.textContent = t().generate;
             document.querySelectorAll(".lang-btn").forEach(b => {
                 b.classList.toggle("active", b.dataset.lang === lang);
@@ -595,6 +637,18 @@
         });
 
         serviceGroups.addEventListener("change", updateButton);
+        serviceGroups.addEventListener("click", (e) => {
+            const label = e.target.closest(".service-group-label");
+            if (!label) return;
+            const boxes = Array.from(label.parentElement.querySelectorAll("input[type='checkbox']"));
+            const allChecked = boxes.every(cb => cb.checked);
+            boxes.forEach(cb => cb.checked = !allChecked);
+            updateButton();
+        });
+        selectAllBtn.addEventListener("click", () => {
+            serviceGroups.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = true);
+            updateButton();
+        });
         formatSelector.addEventListener("click", (e) => {
             const btn = e.target.closest(".format-btn");
             if (!btn) return;
