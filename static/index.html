@@ -79,6 +79,90 @@
             color: var(--accent-fg);
         }
 
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .about-btn {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            padding: 0.4rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .about-btn:hover {
+            color: var(--text);
+            border-color: var(--accent);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 200;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+        }
+
+        .modal-overlay.visible {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            max-width: 560px;
+            width: 100%;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem 1.5rem 0.75rem;
+        }
+
+        .modal-header h3 {
+            font-size: 1.1rem;
+            color: var(--text);
+        }
+
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0.25rem;
+        }
+
+        .modal-close:hover {
+            color: var(--text);
+        }
+
+        .modal-body {
+            padding: 0 1.5rem 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .modal-body p {
+            margin-bottom: 0.75rem;
+        }
+
         .subtitle {
             text-align: center;
             padding: 1.5rem 1rem 0.5rem;
@@ -379,9 +463,12 @@
 <body>
     <header>
         <h1>SplitForge</h1>
-        <div class="lang-switch">
-            <button class="lang-btn active" data-lang="en">EN</button>
-            <button class="lang-btn" data-lang="ru">RU</button>
+        <div class="header-actions">
+            <button class="about-btn" id="about-btn"></button>
+            <div class="lang-switch">
+                <button class="lang-btn active" data-lang="en">EN</button>
+                <button class="lang-btn" data-lang="ru">RU</button>
+            </div>
         </div>
     </header>
 
@@ -415,6 +502,16 @@
         </div>
     </main>
 
+    <div class="modal-overlay" id="about-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="about-title"></h3>
+                <button class="modal-close" id="about-close">&times;</button>
+            </div>
+            <div class="modal-body" id="about-body"></div>
+        </div>
+    </div>
+
     <script>
         const SEGMENTS = 15;
         let selectedFormat = "amnezia";
@@ -430,6 +527,10 @@
         const progressText = document.getElementById("progress-text");
         const messageEl = document.getElementById("message");
         const selectAllBtn = document.getElementById("select-all-btn");
+        const aboutBtn = document.getElementById("about-btn");
+        const aboutModal = document.getElementById("about-modal");
+        const aboutTitle = document.getElementById("about-title");
+        const aboutBody = document.getElementById("about-body");
 
         const i18n = {
             en: {
@@ -443,6 +544,15 @@
                 errorGen: "Error: ",
                 rateLimit: "Rate limit: wait ",
                 progress: "Fetching data... ",
+                about: "About",
+                aboutText: [
+                    "SplitForge collects IP ranges for VPN split tunneling. How ranges are found depends on where the service is hosted.",
+                    "1. Official sources — services that publish their own IP ranges (AWS, GCP, Cloudflare, GitHub, Telegram).",
+                    "2. BGP announcements — providers with their own networks are taken from public routing data (RIPEstat): Hetzner, DigitalOcean, Netflix, Steam, Zoom.",
+                    "3. DNS resolution — services running on shared infrastructure (CDNs, clouds) are resolved from their domain names: OpenAI, DeepSeek, Spotify, Reddit and others.",
+                    "Priority: official data first, then BGP, then DNS. DNS results are added as /32 only when not already covered by a known range.",
+                    "Data is a snapshot taken when each update script runs. Rerun the scripts to refresh."
+                ],
                 groups: {
                     "Cloud": "Cloud",
                     "AI": "AI",
@@ -467,6 +577,15 @@
                 errorGen: "Ошибка: ",
                 rateLimit: "Подождите ",
                 progress: "Получение данных... ",
+                about: "О проекте",
+                aboutText: [
+                    "SplitForge собирает IP-диапазоны для VPN split tunneling. Способ поиска диапазонов зависит от того, где размещён сервис.",
+                    "1. Официальные источники — сервисы, публикующие собственные диапазоны (AWS, GCP, Cloudflare, GitHub, Telegram).",
+                    "2. BGP-анонсы — провайдеры с собственной сетью берутся из публичных данных маршрутизации (RIPEstat): Hetzner, DigitalOcean, Netflix, Steam, Zoom.",
+                    "3. DNS-резолвинг — сервисы на общей инфраструктуре (CDN, облака) определяются по их доменам: OpenAI, DeepSeek, Spotify, Reddit и другие.",
+                    "Приоритет: сначала официальные данные, затем BGP, затем DNS. Результаты DNS добавляются как /32 и только если ещё не покрыты известным диапазоном.",
+                    "Данные — снимок на момент запуска скрипта обновления. Для актуальности перезапускайте скрипты."
+                ],
                 groups: {
                     "Cloud": "Облака",
                     "AI": "ИИ",
@@ -501,6 +620,9 @@
             document.getElementById("subtitle").textContent = t().subtitle;
             document.getElementById("format-title").textContent = t().format;
             selectAllBtn.textContent = t().selectAll;
+            aboutBtn.textContent = t().about;
+            aboutTitle.textContent = t().about;
+            aboutBody.innerHTML = t().aboutText.map(p => "<p>" + p + "</p>").join("");
             generateBtn.textContent = t().generate;
             document.querySelectorAll(".lang-btn").forEach(b => {
                 b.classList.toggle("active", b.dataset.lang === lang);
@@ -674,6 +796,15 @@
             selectedFormat = btn.dataset.format;
         });
         generateBtn.addEventListener("click", generate);
+
+        aboutBtn.addEventListener("click", () => aboutModal.classList.add("visible"));
+        document.getElementById("about-close").addEventListener("click", () => aboutModal.classList.remove("visible"));
+        aboutModal.addEventListener("click", (e) => {
+            if (e.target === aboutModal) aboutModal.classList.remove("visible");
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") aboutModal.classList.remove("visible");
+        });
 
         loadServices();
     </script>
