@@ -1,0 +1,113 @@
+# Сервисы — источники данных
+
+Каждый сервис — папка с текстовым списком CIDR (по одному на строку) и скриптом обновления. Формат выгрузки (Amnezia, MikroTik и т.д.) собирается на сервере при генерации.
+
+## Принцип определения адресов
+
+Выбор метода зависит от того, **где размещён сервис**. Приоритет всегда один:
+
+**Официальный источник > BGP своего ASN > DNS-резолвинг**
+
+### Уровень 1. Официальные источники
+
+Сервис сам публикует свои IP-диапазоны — берём их как истину:
+
+| Сервис | Источник |
+|--------|----------|
+| AWS | `ip-ranges.amazonaws.com/ip-ranges.json` |
+| GCP | `gstatic.com/ipranges/cloud.json` |
+| Cloudflare | `cloudflare.com/ips-v4` |
+| GitHub | `api.github.com/meta` |
+| Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
+| Azure | Microsoft Service Tags (fallback: известные CIDR) |
+
+### Уровень 2. BGP-анонсы ASN
+
+Провайдер владеет своей автономной системой, но не публикует JSON — смотрим анонсируемые префиксы через RIPEstat:
+
+| Сервис | ASN | Источник |
+|--------|-----|----------|
+| Hetzner | AS24940 | `stat.ripe.net/data/announced-prefixes` |
+| DigitalOcean | AS14061 | то же |
+| Claude/Anthropic | AS160.79 | известные диапазоны `160.79.0.0/16`, `160.111.0.0/16` |
+| Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
+| Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
+| Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
+| Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
+
+### Уровень 3. DNS-резолвинг
+
+Сервис размещён на чужой инфраструктуре (за CDN). Хостинг определяется по заголовкам ответа (`Server: cloudflare`) и CNAME-записям (`aliyun...alb`, `vercel-dns` и т.д.). Резолвим домены через `dig @8.8.8.8` и получаем точечные `/32`:
+
+| Сервис | Хостинг | Домены |
+|--------|---------|--------|
+| OpenAI | Cloudflare | `chat.openai.com`, `api.openai.com` |
+| Grok | Cloudflare | `x.ai`, `grok.com` |
+| OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
+| Mistral | Cloudflare | `mistral.ai`, `api.mistral.ai`, `chat.mistral.ai`, `codestral.mistral.ai` |
+| Z.ai | Alibaba Cloud | `z.ai`, `chat.z.ai` |
+| MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
+| Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
+| Kimi | Volcengine | `kimi.moonshot.cn`, `api.moonshot.cn`, `platform.moonshot.cn` |
+| Discord | Cloudflare | `discord.com`, `gateway.discord.gg` + диапазон `162.159.128.0/17` |
+| Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
+| Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
+| DeepSeek | CloudFront | `deepseek.com`, `chat.deepseek.com`, `api.deepseek.com` |
+| Perplexity | Cloudflare | `perplexity.ai`, `api.perplexity.ai` |
+| Spotify | GCP + Fastly | `spotify.com`, `accounts.spotify.com`, `api.spotify.com`, `player.spotify.com` |
+| Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
+| Gemini | Google | `gemini.google.com` |
+| GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
+| Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
+| Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
+| GitLab | GCP | `gitlab.com` |
+| Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
+| Airbnb | Own + Akamai | `airbnb.com`, `www.airbnb.com`, `api.airbnb.com` |
+
+### Гибридный подход
+
+Статические известные CIDR + DNS как дополнение. DNS-адрес добавляется `/32` только если **не попадает** в известный диапазон:
+
+| Сервис | Статика |
+|--------|---------|
+| YouTube | ~20 Google/YouTube CIDR |
+| Facebook, Instagram, WhatsApp | Meta CIDR (общая инфраструктура) |
+| X.com | Twitter/X CIDR + Cloudflare CDN |
+| Twitch | Fastly + AWS + CloudFront |
+| LinkedIn | GCP + Fastly + Cloudflare |
+| Dropbox | Известные Dropbox CIDR |
+| GitHub | meta.json + DNS-хосты Copilot (живут в Azure) |
+| Netflix | BGP AS2906/AS11403/AS40027 + DNS (api на AWS) |
+| Steam | BGP AS32590 + DNS магазина (Akamai) |
+| Zoom | BGP AS30103 + DNS (совпадает с BGP) |
+
+## Ограничения
+
+- **Снимок на момент запуска.** Все скрипты дают состояние «здесь и сейчас» — скрипт нужно перезапускать при обновлении.
+- **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности везде используется `dig @8.8.8.8`.
+- **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
+- **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+
+## Контракт update-скриптов
+
+- Запускаются самостоятельно: `python3 youtube_update.py`
+- Принимают опциональный путь вывода: `python3 youtube_update.py /path/to/output.txt` (по умолчанию — соседний `<name>.txt`)
+- Выход — обычный текстовый список: один CIDR на строку, без JSON
+- Если собрано 0 диапазонов — ошибка в stderr, exit 1, файл не перезаписывается
+- DNS-резолвинг: сначала `dig @8.8.8.8`, при сбое — системный резолвер (публичный DNS по UDP блокируется на некоторых сетях)
+- Exit code 0 при успехе, ненулевой при ошибке
+- Без интерактивного ввода (`input()` запрещён)
+- Выводят одну строку: `Updated <path>: <N> IPv4 ranges`
+- `dig` недоступен на хосте (нет в Windows) — скрипты с DNS-резолвингом запускать внутри контейнера:
+
+```bash
+docker exec splitforge python /app/services/<name>/<name>_update.py
+```
+
+## Сервисы вне UI
+
+Файлы остаются в репо, но скрыты из интерфейса как дубли:
+
+| Папка | Причина | Заменитель |
+|-------|---------|------------|
+| `twitter` | Дубль `x.com` (одна инфраструктура) | `x_com` |
