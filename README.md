@@ -88,7 +88,7 @@ python3 youtube_update.py
 Scripts accept an optional output path:
 
 ```bash
-python3 youtube_update.py /path/to/output.json
+python3 youtube_update.py /path/to/output.txt
 ```
 
 How each service's IP ranges are determined (official APIs, BGP/ASN, DNS resolution): [services/README.md](services/README.md)
@@ -105,7 +105,7 @@ splitforge/
 │   └── index.html          # Frontend (single file, zero deps)
 ├── services/
 │   ├── youtube/
-│   │   ├── youtube.json
+│   │   ├── youtube.txt
 │   │   └── youtube_update.py
 │   └── ...
 ├── validators.py           # CIDR validation

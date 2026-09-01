@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет exa.json — exa.ai IP ranges (DNS + Vercel CDN)"""
+"""Обновляет exa.txt — exa.ai IP ranges (DNS + Vercel CDN)"""
 import json, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "exa.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "exa.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 # Vercel CDN диапазоны
 VERCEL = ["64.239.0.0/16", "76.223.0.0/16", "76.76.21.0/24"]
@@ -15,7 +15,6 @@ HOSTS = [
     "auth.exa.ai", "cdn.exa.ai",
 ]
 
-DNS_SERVER = "8.8.8.8"
 
 v4 = set()
 for c in VERCEL:
@@ -26,7 +25,15 @@ for c in VERCEL:
 
 for host in HOSTS:
     try:
-        r = subprocess.run(["dig", "+short", host, f"@{DNS_SERVER}"], capture_output=True, text=True, timeout=10)
+        r = None
+        for _srv in ("8.8.8.8", ""):
+            _cmd = ["dig", "+short", "+time=2", "+tries=1", host] + ([f"@{_srv}"] if _srv else [])
+            try:
+                r = subprocess.run(_cmd, capture_output=True, text=True, timeout=5)
+                if r.returncode == 0 and r.stdout.strip():
+                    break
+            except Exception:
+                r = None
         for line in r.stdout.strip().split("\n"):
             line = line.strip().rstrip(".")
             try:
@@ -38,9 +45,11 @@ for host in HOSTS:
     except Exception:
         pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

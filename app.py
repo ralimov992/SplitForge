@@ -1,9 +1,6 @@
 import asyncio
-import glob
 import ipaddress
-import json
 import os
-import subprocess
 import sys
 import time
 from datetime import datetime
@@ -54,14 +51,14 @@ def load_services():
         dp = os.path.join(SERVICES_DIR, d)
         if not os.path.isdir(dp):
             continue
-        jf = os.path.join(dp, f"{d}.json")
-        if os.path.exists(jf):
+        lf = os.path.join(dp, f"{d}.txt")
+        if os.path.exists(lf):
             try:
-                with open(jf) as f:
-                    data = json.load(f)
+                with open(lf) as f:
+                    count = sum(1 for line in f if line.strip())
                 label = LABEL_OVERRIDES.get(d, d.replace("_", " ").replace("-", " ").title())
-                result.append({"name": d, "label": label, "count": len(data)})
-            except json.JSONDecodeError:
+                result.append({"name": d, "label": label, "count": count})
+            except OSError:
                 pass
     return result
 
@@ -73,8 +70,8 @@ def get_update_script(service_name: str):
     return None
 
 
-def get_json_path(service_name: str):
-    return os.path.join(SERVICES_DIR, service_name, f"{service_name}.json")
+def get_list_path(service_name: str):
+    return os.path.join(SERVICES_DIR, service_name, f"{service_name}.txt")
 
 
 @app.get("/api/services")
@@ -108,9 +105,9 @@ async def api_generate(req: GenerateRequest):
 
     if scripts:
         async def run_script(svc, script):
-            json_path = get_json_path(svc)
+            list_path = get_list_path(svc)
             proc = await asyncio.create_subprocess_exec(
-                sys.executable, script, json_path,
+                sys.executable, script, list_path,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )
@@ -122,25 +119,21 @@ async def api_generate(req: GenerateRequest):
 
     seen = {}
     for svc in req.services:
-        jf = get_json_path(svc)
-        if not os.path.exists(jf):
+        lf = get_list_path(svc)
+        if not os.path.exists(lf):
             continue
-        try:
-            with open(jf) as f:
-                data = json.load(f)
-        except json.JSONDecodeError:
-            continue
-        for entry in data:
-            cidr = entry.get("hostname", "")
-            if not cidr:
-                continue
-            try:
-                net = ipaddress.ip_network(cidr, strict=False)
-                key = str(net)
-            except ValueError:
-                continue
-            if key not in seen and validate_cidr(key):
-                seen[key] = key
+        with open(lf) as f:
+            for line in f:
+                cidr = line.strip()
+                if not cidr:
+                    continue
+                try:
+                    net = ipaddress.ip_network(cidr, strict=False)
+                    key = str(net)
+                except ValueError:
+                    continue
+                if key not in seen and validate_cidr(key):
+                    seen[key] = key
 
     cidrs = sorted(seen.keys(), key=lambda x: ipaddress.ip_network(x))
 

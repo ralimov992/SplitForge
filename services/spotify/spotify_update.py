@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет spotify.json — Spotify IP ranges (GCP + Fastly, DNS)"""
+"""Обновляет spotify.txt — Spotify IP ranges (GCP + Fastly, DNS)"""
 import json, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "spotify.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "spotify.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 HOSTS = ["spotify.com", "www.spotify.com", "accounts.spotify.com", "api.spotify.com", "player.spotify.com", "embed.spotify.com"]
 DNS_SERVERS = ["8.8.8.8", ""]
@@ -35,9 +35,11 @@ for host in HOSTS:
         except ValueError:
             pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

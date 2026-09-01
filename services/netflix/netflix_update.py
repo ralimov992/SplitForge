@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет netflix.json — Netflix IP ranges (RIPE stat AS2906/AS11403/AS40027 + DNS)"""
+"""Обновляет netflix.txt — Netflix IP ranges (RIPE stat AS2906/AS11403/AS40027 + DNS)"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "netflix.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "netflix.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 ASNS = ["AS2906", "AS11403", "AS40027"]
 HOSTS = ["www.netflix.com", "api.netflix.com", "app.netflix.com"]
@@ -52,9 +52,11 @@ for host in HOSTS:
         except ValueError:
             pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

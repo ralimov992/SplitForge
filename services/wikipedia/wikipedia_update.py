@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет wikipedia.json — Wikimedia IP ranges (RIPE stat AS14907 + DNS)"""
+"""Обновляет wikipedia.txt — Wikimedia IP ranges (RIPE stat AS14907 + DNS)"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "wikipedia.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "wikipedia.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 ASNS = ["AS14907"]
 HOSTS = ["wikipedia.org", "www.wikipedia.org", "ru.wikipedia.org", "en.wikipedia.org", "upload.wikimedia.org"]
@@ -52,9 +52,11 @@ for host in HOSTS:
         except ValueError:
             pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")
