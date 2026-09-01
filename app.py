@@ -1,10 +1,5 @@
-import asyncio
-import glob
 import ipaddress
-import json
 import os
-import subprocess
-import sys
 import time
 from datetime import datetime
 
@@ -20,6 +15,20 @@ app = FastAPI(title="SplitForge")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SERVICES_DIR = os.path.join(BASE_DIR, "services")
+
+LABEL_OVERRIDES = {
+    "aws": "AWS",
+    "gcp": "Google",
+    "digitalocean": "DigitalOcean",
+    "z_ai": "Z.ai",
+    "x_com": "X.com",
+    "openrouter": "OpenRouter",
+    "deepseek": "DeepSeek",
+    "gitlab": "GitLab",
+    "dockerhub": "Docker Hub",
+    "huggingface": "Hugging Face",
+    "copilot": "GitHub Copilot",
+}
 
 _last_generate_time = 0
 RATE_LIMIT_SECONDS = 120
@@ -40,27 +49,20 @@ def load_services():
         dp = os.path.join(SERVICES_DIR, d)
         if not os.path.isdir(dp):
             continue
-        jf = os.path.join(dp, f"{d}.json")
-        if os.path.exists(jf):
+        lf = os.path.join(dp, f"{d}.txt")
+        if os.path.exists(lf):
             try:
-                with open(jf) as f:
-                    data = json.load(f)
-                label = d.replace("_", " ").replace("-", " ").title()
-                result.append({"name": d, "label": label, "count": len(data)})
-            except json.JSONDecodeError:
+                with open(lf) as f:
+                    count = sum(1 for line in f if line.strip())
+                label = LABEL_OVERRIDES.get(d, d.replace("_", " ").replace("-", " ").title())
+                result.append({"name": d, "label": label, "count": count})
+            except OSError:
                 pass
     return result
 
 
-def get_update_script(service_name: str):
-    script = os.path.join(SERVICES_DIR, service_name, f"{service_name}_update.py")
-    if os.path.exists(script):
-        return script
-    return None
-
-
-def get_json_path(service_name: str):
-    return os.path.join(SERVICES_DIR, service_name, f"{service_name}.json")
+def get_list_path(service_name: str):
+    return os.path.join(SERVICES_DIR, service_name, f"{service_name}.txt")
 
 
 @app.get("/api/services")
@@ -86,47 +88,23 @@ async def api_generate(req: GenerateRequest):
     if req.format not in valid_formats:
         raise HTTPException(400, f"Unknown format: {req.format}")
 
-    scripts = []
-    for svc in req.services:
-        script = get_update_script(svc)
-        if script:
-            scripts.append((svc, script))
-
-    if scripts:
-        async def run_script(svc, script):
-            json_path = get_json_path(svc)
-            proc = await asyncio.create_subprocess_exec(
-                sys.executable, script, json_path,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
-            return proc.returncode, stdout.decode(), stderr.decode()
-
-        tasks = [run_script(svc, sc) for svc, sc in scripts]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-
     seen = {}
     for svc in req.services:
-        jf = get_json_path(svc)
-        if not os.path.exists(jf):
+        lf = get_list_path(svc)
+        if not os.path.exists(lf):
             continue
-        try:
-            with open(jf) as f:
-                data = json.load(f)
-        except json.JSONDecodeError:
-            continue
-        for entry in data:
-            cidr = entry.get("hostname", "")
-            if not cidr:
-                continue
-            try:
-                net = ipaddress.ip_network(cidr, strict=False)
-                key = str(net)
-            except ValueError:
-                continue
-            if key not in seen and validate_cidr(key):
-                seen[key] = key
+        with open(lf) as f:
+            for line in f:
+                cidr = line.strip()
+                if not cidr:
+                    continue
+                try:
+                    net = ipaddress.ip_network(cidr, strict=False)
+                    key = str(net)
+                except ValueError:
+                    continue
+                if key not in seen and validate_cidr(key):
+                    seen[key] = key
 
     cidrs = sorted(seen.keys(), key=lambda x: ipaddress.ip_network(x))
 
