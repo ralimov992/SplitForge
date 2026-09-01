@@ -178,6 +178,8 @@ Font: Inter or `ui-sans-serif`.
 
 ## Git
 
+- **Working branch:** `dev-ci-runner` (GitHub Actions architecture)
+- **Legacy branch:** `dev` (old architecture, scripts run on VPS)
 - Commit messages: English.
 - Do not commit, push, or rewrite history unless asked.
 - Do not add secrets, API keys, or `.env` files to the repo.
