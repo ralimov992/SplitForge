@@ -23,7 +23,7 @@ SERVICES_DIR = os.path.join(BASE_DIR, "services")
 
 LABEL_OVERRIDES = {
     "aws": "AWS",
-    "gcp": "GCP",
+    "gcp": "Google",
     "digitalocean": "DigitalOcean",
     "z_ai": "Z.ai",
     "x_com": "X.com",
