@@ -108,4 +108,3 @@ docker exec splitforge python /app/services/<name>/<name>_update.py
 | Папка | Причина | Заменитель |
 |-------|---------|------------|
 | `twitter` | Дубль `x.com` (одна инфраструктура) | `x_com` |
-| `hetzner_platform` | Подмножество ASN `hetzner` | `hetzner` |
