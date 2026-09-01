@@ -27,10 +27,6 @@ docker-compose up --build
 # Install dependencies
 pip install -r requirements.txt
 
-# Install dig (required for DNS resolution)
-# Debian/Ubuntu: apt-get install dnsutils
-# macOS: brew install bind
-
 # Run
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
@@ -39,13 +35,22 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 | Category | Services |
 |----------|----------|
-| Cloud | AWS, GCP, Azure, Cloudflare, Hetzner |
-| AI | OpenAI, Claude, Grok, Exa |
-| Social | YouTube, Facebook, WhatsApp, Instagram, LinkedIn, X.com, Twitter, Discord, Twitch |
+| Cloud | AWS, Google, Azure, Cloudflare, DigitalOcean, Hetzner |
+| AI | OpenAI, Claude, Grok, OpenRouter, Exa, Z.ai, MiniMax, Qwen, Kimi, Mistral, DeepSeek, Perplexity, Gemini, GitHub Copilot, Hugging Face |
+| Social | YouTube, Facebook, WhatsApp, Telegram, X.com, Instagram, LinkedIn, Twitch, Discord, Reddit |
+| Streaming | Netflix, Spotify |
+| Games | Steam |
+| Travel | Booking, Airbnb |
+| Work | Zoom |
+| Dev | GitHub, GitLab, Docker Hub |
 | Files | Dropbox |
-| Other | GitHub, RuTracker |
+| Other | RuTracker, Wikipedia |
 
-Each service has its own update script that fetches current CIDR ranges from official APIs or DNS.
+Each service has its own update script that fetches current CIDR ranges from official APIs or DNS. Scripts run daily via GitHub Actions (03:00 UTC = 06:00 MSK). To pull fresh data locally:
+
+```bash
+git pull && docker-compose up -d --build
+```
 
 ## Output Formats
 
@@ -78,17 +83,16 @@ Returns a downloadable file.
 
 ## Updating Service Data
 
-Each service folder contains an update script. Run it to refresh the CIDR list:
+Data is updated automatically by GitHub Actions (daily at 06:00 MSK). To pull fresh data locally:
 
 ```bash
-cd services/youtube
-python3 youtube_update.py
+git pull && docker-compose up -d --build
 ```
 
-Scripts accept an optional output path:
+To run a specific update script manually (inside Docker):
 
 ```bash
-python3 youtube_update.py /path/to/output.txt
+docker exec splitforge python /app/services/youtube/youtube_update.py
 ```
 
 How each service's IP ranges are determined (official APIs, BGP/ASN, DNS resolution): [services/README.md](services/README.md)
@@ -101,6 +105,9 @@ splitforge/
 ├── requirements.txt
 ├── Dockerfile
 ├── docker-compose.yml
+├── .github/
+│   └── workflows/
+│       └── update-services.yml  # GitHub Actions: daily script runner
 ├── static/
 │   └── index.html          # Frontend (single file, zero deps)
 ├── services/
