@@ -33,6 +33,7 @@
 | Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
 | Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
 | Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
+| Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
 
 ### Уровень 3. DNS-резолвинг
 
@@ -60,6 +61,8 @@
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
 | Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
 | GitLab | GCP | `gitlab.com` |
+| Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
+| Airbnb | Own + Akamai | `airbnb.com`, `www.airbnb.com`, `api.airbnb.com` |
 
 ### Гибридный подход
 
