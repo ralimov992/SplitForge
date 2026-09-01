@@ -36,8 +36,8 @@ SplitForge generates CIDR lists for VPN split tunneling. Users pick services via
 
 **What it does NOT do:**
 - No user accounts or authentication.
-- No database. All state is in JSON files on disk.
-- No background jobs or scheduled updates. Update scripts run on-demand when a user requests generation.
+- No database. All state is in `.txt` files on disk.
+- No script execution on the VPS. Update scripts run on GitHub Actions (daily). The VPS only reads pre-computed `.txt` files.
 
 ## Tech Stack
 
@@ -45,7 +45,7 @@ SplitForge generates CIDR lists for VPN split tunneling. Users pick services via
 |-------|-----------|
 | Backend | Python 3.11+ / FastAPI / uvicorn |
 | Frontend | Vanilla HTML + CSS + JS (single `index.html`) |
-| DNS | `dig` (dnsutils package) |
+| CI/CD | GitHub Actions (daily update scripts) |
 | Container | Docker / docker-compose |
 | Reverse proxy | Nginx + Let's Encrypt |
 | VPS | <hosting> |
@@ -60,6 +60,9 @@ splitforge/
 ├── docker-compose.yml
 ├── AGENTS.md               # This file. Agent contract.
 ├── README.md               # Human-facing project overview
+├── .github/
+│   └── workflows/
+│       └── update-services.yml  # GitHub Actions: daily script runner
 ├── static/
 │   └── index.html          # Frontend (single file, zero dependencies)
 ├── services/
@@ -80,6 +83,8 @@ splitforge/
 |--------|------|---------|
 | `GET` | `/api/services` | List available services with CIDR counts |
 | `POST` | `/api/generate` | Generate and download a file for selected services and format |
+
+`/api/generate` reads pre-computed `.txt` files and compiles them to the chosen format. No scripts are executed at generation time — data is updated daily by GitHub Actions.
 
 ## Services Convention
 
@@ -168,7 +173,6 @@ Font: Inter or `ui-sans-serif`.
 ## Docker
 
 - Container exposes port `8000` (uvicorn).
-- `dnsutils` must be installed in the container for `dig`.
 - `services/` directory is mounted as a volume for live data.
 - Nginx runs on the host, not inside the container.
 
