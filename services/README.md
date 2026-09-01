@@ -30,6 +30,9 @@
 | Hetzner | AS24940 | `stat.ripe.net/data/announced-prefixes` |
 | DigitalOcean | AS14061 | то же |
 | Claude/Anthropic | AS160.79 | известные диапазоны `160.79.0.0/16`, `160.111.0.0/16` |
+| Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
+| Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
+| Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
 
 ### Уровень 3. DNS-резолвинг
 
@@ -48,6 +51,15 @@
 | Discord | Cloudflare | `discord.com`, `gateway.discord.gg` + диапазон `162.159.128.0/17` |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
+| DeepSeek | CloudFront | `deepseek.com`, `chat.deepseek.com`, `api.deepseek.com` |
+| Perplexity | Cloudflare | `perplexity.ai`, `api.perplexity.ai` |
+| Spotify | GCP + Fastly | `spotify.com`, `accounts.spotify.com`, `api.spotify.com`, `player.spotify.com` |
+| Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
+| Gemini | Google | `gemini.google.com` |
+| GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
+| Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
+| Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
+| GitLab | GCP | `gitlab.com` |
 
 ### Гибридный подход
 
@@ -62,6 +74,9 @@
 | LinkedIn | GCP + Fastly + Cloudflare |
 | Dropbox | Известные Dropbox CIDR |
 | GitHub | meta.json + DNS-хосты Copilot (живут в Azure) |
+| Netflix | BGP AS2906/AS11403/AS40027 + DNS (api на AWS) |
+| Steam | BGP AS32590 + DNS магазина (Akamai) |
+| Zoom | BGP AS30103 + DNS (совпадает с BGP) |
 
 ## Ограничения
 

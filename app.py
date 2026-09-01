@@ -28,6 +28,11 @@ LABEL_OVERRIDES = {
     "z_ai": "Z.ai",
     "x_com": "X.com",
     "openrouter": "OpenRouter",
+    "deepseek": "DeepSeek",
+    "gitlab": "GitLab",
+    "dockerhub": "Docker Hub",
+    "huggingface": "Hugging Face",
+    "copilot": "GitHub Copilot",
 }
 
 _last_generate_time = 0
