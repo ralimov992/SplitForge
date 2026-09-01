@@ -28,7 +28,7 @@ jobs:
             if [ "$n" = "aws" ] || [ "$n" = "gcp" ]; then continue; fi
             [ -f "${d}${n}_update.py" ] && python3 "${d}${n}_update.py" &
           done
-          wait
+          wait || true
 
       - name: Commit and push if changed
         run: |
