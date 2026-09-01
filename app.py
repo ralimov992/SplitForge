@@ -1,7 +1,5 @@
-import asyncio
 import ipaddress
 import os
-import sys
 import time
 from datetime import datetime
 
@@ -63,13 +61,6 @@ def load_services():
     return result
 
 
-def get_update_script(service_name: str):
-    script = os.path.join(SERVICES_DIR, service_name, f"{service_name}_update.py")
-    if os.path.exists(script):
-        return script
-    return None
-
-
 def get_list_path(service_name: str):
     return os.path.join(SERVICES_DIR, service_name, f"{service_name}.txt")
 
@@ -96,26 +87,6 @@ async def api_generate(req: GenerateRequest):
     valid_formats = set(CONTENT_TYPES.keys())
     if req.format not in valid_formats:
         raise HTTPException(400, f"Unknown format: {req.format}")
-
-    scripts = []
-    for svc in req.services:
-        script = get_update_script(svc)
-        if script:
-            scripts.append((svc, script))
-
-    if scripts:
-        async def run_script(svc, script):
-            list_path = get_list_path(svc)
-            proc = await asyncio.create_subprocess_exec(
-                sys.executable, script, list_path,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=60)
-            return proc.returncode, stdout.decode(), stderr.decode()
-
-        tasks = [run_script(svc, sc) for svc, sc in scripts]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
 
     seen = {}
     for svc in req.services:
