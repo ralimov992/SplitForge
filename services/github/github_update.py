@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет github.json из api.github.com/meta + DNS GitHub Copilot"""
+"""Обновляет github.txt из api.github.com/meta + DNS GitHub Copilot"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "github.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
-DNS = "8.8.8.8"
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "github.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 # GitHub Copilot endpoints — резолвятся динамически, в meta.json их нет
 COPILOT_HOSTS = [
@@ -33,7 +32,15 @@ for key in ["api", "web", "git", "hooks", "pages", "importer", "github_enterpris
 
 for host in COPILOT_HOSTS:
     try:
-        r = subprocess.run(["dig", "+short", host, f"@{DNS}"], capture_output=True, text=True, timeout=10)
+        r = None
+        for _srv in ("8.8.8.8", ""):
+            _cmd = ["dig", "+short", "+time=2", "+tries=1", host] + ([f"@{_srv}"] if _srv else [])
+            try:
+                r = subprocess.run(_cmd, capture_output=True, text=True, timeout=5)
+                if r.returncode == 0 and r.stdout.strip():
+                    break
+            except Exception:
+                r = None
         for line in r.stdout.strip().split("\n"):
             line = line.strip().rstrip(".")
             try:
@@ -45,9 +52,11 @@ for host in COPILOT_HOSTS:
     except Exception:
         pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

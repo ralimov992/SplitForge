@@ -1,23 +1,25 @@
 #!/usr/bin/env python3
-"""Обновляет cloudflare.json из ranges.cloudflare.com"""
-import json, urllib.request, ipaddress, os, sys
+"""Обновляет cloudflare.txt из ranges.cloudflare.com"""
+import urllib.request, ipaddress, os, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "cloudflare.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
-
-ranges = urllib.request.urlopen("https://www.cloudflare.com/ips-v4", timeout=15).read().decode()
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "cloudflare.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 v4 = set()
-for line in ranges.strip().split("\n"):
-    line = line.strip()
-    if line:
-        try:
-            v4.add(str(ipaddress.ip_network(line, strict=False)))
-        except ValueError:
-            pass
 
-# Добавляем известные Cloudflare CDN диапазоны из /etc
+try:
+    ranges = urllib.request.urlopen("https://www.cloudflare.com/ips-v4", timeout=15).read().decode()
+    for line in ranges.strip().split("\n"):
+        line = line.strip()
+        if line:
+            try:
+                v4.add(str(ipaddress.ip_network(line, strict=False)))
+            except ValueError:
+                pass
+except Exception:
+    pass
+
 extra = [
     "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
     "108.162.192.0/18", "141.101.64.0/18",
@@ -33,9 +35,11 @@ for c in extra:
     except ValueError:
         pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

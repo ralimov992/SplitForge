@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет zoom.json — Zoom IP ranges (RIPE stat AS30103 + DNS)"""
+"""Обновляет zoom.txt — Zoom IP ranges (RIPE stat AS30103 + DNS)"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_JSON = os.path.join(SCRIPT_DIR, "zoom.json")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_JSON
+DEFAULT_OUT = os.path.join(SCRIPT_DIR, "zoom.txt")
+OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 ASNS = ["AS30103"]
 HOSTS = ["zoom.us", "us02web.zoom.us", "us04web.zoom.us", "us05web.zoom.us", "us06web.zoom.us"]
@@ -52,9 +52,11 @@ for host in HOSTS:
         except ValueError:
             pass
 
-entries = [{"hostname": c, "ip": "", "ips": []} for c in sorted(v4, key=lambda x: ipaddress.ip_network(x))]
+if not v4:
+    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 with open(OUT, "w") as f:
-    json.dump(entries, f, indent=2, ensure_ascii=False)
+    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
 
-print(f"Updated {OUT}: {len(entries)} IPv4 ranges")
+print(f"Updated {OUT}: {len(v4)} IPv4 ranges")

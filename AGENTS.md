@@ -64,10 +64,10 @@ splitforge/
 │   └── index.html          # Frontend (single file, zero dependencies)
 ├── services/
 │   ├── youtube/
-│   │   ├── youtube.json    # Current CIDR data
+│   │   ├── youtube.txt      # Current CIDR data
 │   │   └── youtube_update.py
 │   ├── aws/
-│   │   ├── aws.json
+│   │   ├── aws.txt
 │   │   └── aws_update.py
 │   └── ...                 # One folder per service
 ├── validators.py           # CIDR validation (bogon, RFC1918, CGNAT, multicast, RUNET)
@@ -87,12 +87,12 @@ Each service lives in `services/<name>/` with exactly two files:
 
 | File | Purpose |
 |------|---------|
-| `<name>.json` | Current CIDR data in Amnezia format |
-| `<name>_update.py` | Update script that refreshes the JSON |
+| `<name>.txt` | Current CIDR data, one CIDR per line |
+| `<name>_update.py` | Update script that refreshes the txt list |
 
-**Naming:** folder name, JSON filename, and script filename must all match. Use underscores in filenames (`youtube_update.py`, not `youtube-update.py`).
+**Naming:** folder name, txt filename, and script filename must all match. Use underscores in filenames (`youtube_update.py`, not `youtube-update.py`).
 
-**Amnezia JSON format:**
+**Amnezia JSON format** (produced only at compile time by `formatters.py`):
 ```json
 [
   {"hostname": "142.250.0.0/15", "ip": "", "ips": []},
@@ -102,7 +102,10 @@ Each service lives in `services/<name>/` with exactly two files:
 
 **Update script contract:**
 - Must be runnable standalone: `python3 youtube_update.py`
-- Must accept an optional path argument: `python3 youtube_update.py /path/to/output.json` (defaults to sibling `<name>.json`)
+- Must accept an optional path argument: `python3 youtube_update.py /path/to/output.txt` (defaults to sibling `<name>.txt`)
+- Output is a plain text list: one CIDR per line, no JSON
+- Must NOT overwrite the output file with empty content: if zero ranges were collected, print an error to stderr and exit non-zero
+- DNS resolution: try `dig @8.8.8.8` first, fall back to the system resolver (public DNS UDP is blocked on some networks)
 - Exit code 0 on success, non-zero on failure
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success: `Updated <path>: <N> IPv4 ranges`
