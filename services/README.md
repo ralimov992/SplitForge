@@ -18,6 +18,7 @@
 | GCP | `gstatic.com/ipranges/cloud.json` |
 | Cloudflare | `cloudflare.com/ips-v4` |
 | GitHub | `api.github.com/meta` |
+| Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
 | Azure | Microsoft Service Tags (fallback: известные CIDR) |
 
 ### Уровень 2. BGP-анонсы ASN
