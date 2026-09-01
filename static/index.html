@@ -646,7 +646,9 @@
             updateButton();
         });
         selectAllBtn.addEventListener("click", () => {
-            serviceGroups.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = true);
+            const boxes = Array.from(serviceGroups.querySelectorAll("input[type='checkbox']"));
+            const allChecked = boxes.every(cb => cb.checked);
+            boxes.forEach(cb => cb.checked = !allChecked);
             updateButton();
         });
         formatSelector.addEventListener("click", (e) => {
