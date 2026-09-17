@@ -37,7 +37,7 @@ SplitForge generates CIDR lists for VPN split tunneling. Users pick services via
 **What it does NOT do:**
 - No user accounts or authentication.
 - No database. All state is in `.txt` files on disk.
-- No script execution on the VPS. Update scripts run on GitHub Actions (daily). The VPS only reads pre-computed `.txt` files.
+- No script execution on the VPS. Update scripts run on GitHub Actions (daily). The VPS only reads pre-computed `.txt` files, refreshed hourly from `origin/main` (see Deployment).
 
 ## Tech Stack
 
@@ -176,10 +176,33 @@ Font: Inter or `ui-sans-serif`.
 - `services/` directory is mounted as a volume for live data.
 - Nginx runs on the host, not inside the container.
 
+## Deployment (dev01 test stand)
+
+Live since 2026-09-17.
+
+| Item | Value |
+|------|-------|
+| Host | `dev01.ralimov.space` (Timeweb Cloud, ru-1 / spb-3), IPv4 `193.168.3.131`, IPv6 `2a03:6f01:1:2::2:207f` |
+| App path | `/home/mercury/apps/SplitForge`, ops user `mercury` |
+| Deployed branch | `main` |
+| Container | `splitforge` (docker compose, `restart: unless-stopped`), bound to `127.0.0.1:8000` only |
+| Reverse proxy | nginx on the host: `splitforge.ralimov.space` and `sf.ralimov.space` → `127.0.0.1:8000`; Let's Encrypt via `certbot.timer` |
+| Firewall | ufw: deny incoming by default; OpenSSH + Nginx Full allowed |
+| Data sync | `splitforge-data-sync.timer` (systemd, hourly at `:20`) → `services/` refreshed from `origin/main` |
+| Data sync auth | read-only deploy key `/home/mercury/.ssh/github_splitforge_ro`, ssh alias `github-splitforge` |
+| Data sync log | `/home/mercury/logs/splitforge-data-sync.log`; applied revision in `/home/mercury/apps/.splitforge-data-rev` |
+
+**Data and code are deployed separately — do not mix them:**
+
+- **Data** (`services/*.txt`) refreshes itself every hour. No restart is needed: `services/` is a bind mount and the app reads the files per request.
+- **Code** is never touched by the timer. A code release is a manual step in the app path: `git pull --ff-only origin main`, then `docker compose up -d --build`. Until that runs, the container keeps the image built from the previously deployed commit.
+
+The stand holds no secrets: no `.env`, no tokens, and the only key is the read-only deploy key on the host.
+
 ## Git
 
-- **Working branch:** `dev-ci-runner` (GitHub Actions architecture)
-- **Legacy branch:** `dev` (old architecture, scripts run on VPS)
+- **Default and deployed branch:** `main`.
+- **Legacy branches:** `dev`, `dev-ci-runner`, `ci-runners` — kept for history, not deployed.
 - Commit messages: English.
 - Do not commit, push, or rewrite history unless asked.
 - Do not add secrets, API keys, or `.env` files to the repo.
