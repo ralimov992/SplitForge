@@ -43,6 +43,14 @@ LABEL_OVERRIDES = {
     "sfr": "SFR",
     "x5": "X5",
     "magnit": "Magnit",
+    "ozon": "Ozon",
+    "wildberries": "Wildberries",
+    "lenta": "Lenta",
+    "dns_shop": "DNS Shop",
+    "mvideo": "M.Video",
+    "psb": "PSB",
+    "sovcombank": "Sovcombank",
+    "rosbank": "Rosbank",
 }
 
 _last_generate_time = 0
