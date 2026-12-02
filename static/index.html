@@ -631,6 +631,7 @@
                     "Other": "Other",
                     "Banks": "Banks & NSPK",
                     "IT": "IT & services",
+                    "Marketplaces": "Marketplaces",
                     "Retail": "Retail",
                     "Gov": "Government"
                 },
@@ -641,12 +642,20 @@
                     "alfa": "Alfa-Bank",
                     "gazprombank": "Gazprombank",
                     "nspk": "NSPK",
+                    "psb": "PSB",
+                    "sovcombank": "Sovcombank",
+                    "rosbank": "Rosbank",
                     "vk": "VK",
                     "yandex": "Yandex",
                     "max": "MAX",
                     "avito": "Avito",
+                    "ozon": "Ozon",
+                    "wildberries": "Wildberries",
                     "x5": "X5",
                     "magnit": "Magnit",
+                    "lenta": "Lenta",
+                    "dns_shop": "DNS Shop",
+                    "mvideo": "M.Video",
                     "gosuslugi": "Gosuslugi",
                     "fns": "FNS",
                     "sfr": "SFR"
@@ -687,6 +696,7 @@
                     "Other": "Другое",
                     "Banks": "Банки и НСПК",
                     "IT": "IT и сервисы",
+                    "Marketplaces": "Маркетплейсы",
                     "Retail": "Ритейл",
                     "Gov": "Госуслуги"
                 },
@@ -697,12 +707,20 @@
                     "alfa": "Альфа-Банк",
                     "gazprombank": "Газпромбанк",
                     "nspk": "НСПК",
+                    "psb": "ПСБ",
+                    "sovcombank": "Совкомбанк",
+                    "rosbank": "Росбанк",
                     "vk": "VK",
                     "yandex": "Яндекс",
                     "max": "MAX",
                     "avito": "Авито",
+                    "ozon": "Ozon",
+                    "wildberries": "Wildberries",
                     "x5": "X5",
                     "magnit": "Магнит",
+                    "lenta": "Лента",
+                    "dns_shop": "DNS",
+                    "mvideo": "М.Видео",
                     "gosuslugi": "Госуслуги",
                     "fns": "ФНС",
                     "sfr": "СФР"
@@ -724,11 +742,12 @@
             "Other": ["rutracker", "wikipedia"]
         };
 
-        // Whitelist: RU services (stages 1–3 + retail). Append new RU services here.
+        // Whitelist: RU services (stages 1–3 + retail + marketplaces). Append new RU services here.
         const whitelistGroups = {
-            "Banks": ["sber", "tbank", "vtb", "alfa", "gazprombank", "nspk"],
+            "Banks": ["sber", "tbank", "vtb", "alfa", "gazprombank", "nspk", "psb", "sovcombank", "rosbank"],
             "IT": ["vk", "yandex", "max", "avito"],
-            "Retail": ["x5", "magnit"],
+            "Marketplaces": ["ozon", "wildberries"],
+            "Retail": ["x5", "magnit", "lenta", "dns_shop", "mvideo"],
             "Gov": ["gosuslugi", "fns", "sfr"]
         };
 
