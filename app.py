@@ -34,6 +34,10 @@ LABEL_OVERRIDES = {
     "alfa": "Alfa-Bank",
     "gazprombank": "Gazprombank",
     "nspk": "NSPK",
+    "vk": "VK",
+    "yandex": "Yandex",
+    "max": "MAX",
+    "avito": "Avito",
 }
 
 _last_generate_time = 0
