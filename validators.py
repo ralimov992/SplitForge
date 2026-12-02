@@ -30,8 +30,8 @@ BLOCKED_RU_CIDRS = [
 ]
 
 # Russian networks that must NOT enter generated lists.
-# Stage-1/2/3 RU prefixes (banks, platforms, gov, retail) must never be added here —
-# they are exclude-from-tunnel networks and must pass validate_cidr.
+# Stage-1/2/3 RU prefixes (banks, platforms, gov, retail, marketplaces) must never
+# be added here — they are exclude-from-tunnel networks and must pass validate_cidr.
 NON_BLOCKED_RU = []
 
 RESERVED_RANGES = [
