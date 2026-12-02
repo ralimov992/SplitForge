@@ -28,6 +28,12 @@ LABEL_OVERRIDES = {
     "dockerhub": "Docker Hub",
     "huggingface": "Hugging Face",
     "copilot": "GitHub Copilot",
+    "sber": "Sber",
+    "tbank": "T-Bank",
+    "vtb": "VTB",
+    "alfa": "Alfa-Bank",
+    "gazprombank": "Gazprombank",
+    "nspk": "NSPK",
 }
 
 _last_generate_time = 0
