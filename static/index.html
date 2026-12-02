@@ -632,6 +632,21 @@
                     "Banks": "Banks & NSPK",
                     "IT": "IT & services",
                     "Gov": "Government"
+                },
+                services: {
+                    "sber": "Sber",
+                    "tbank": "T-Bank",
+                    "vtb": "VTB",
+                    "alfa": "Alfa-Bank",
+                    "gazprombank": "Gazprombank",
+                    "nspk": "NSPK",
+                    "vk": "VK",
+                    "yandex": "Yandex",
+                    "max": "MAX",
+                    "avito": "Avito",
+                    "gosuslugi": "Gosuslugi",
+                    "fns": "FNS",
+                    "sfr": "SFR"
                 }
             },
             ru: {
@@ -670,6 +685,21 @@
                     "Banks": "Банки и НСПК",
                     "IT": "IT и сервисы",
                     "Gov": "Госуслуги"
+                },
+                services: {
+                    "sber": "Сбербанк",
+                    "tbank": "Т-Банк",
+                    "vtb": "ВТБ",
+                    "alfa": "Альфа-Банк",
+                    "gazprombank": "Газпромбанк",
+                    "nspk": "НСПК",
+                    "vk": "VK",
+                    "yandex": "Яндекс",
+                    "max": "MAX",
+                    "avito": "Авито",
+                    "gosuslugi": "Госуслуги",
+                    "fns": "ФНС",
+                    "sfr": "СФР"
                 }
             }
         };
@@ -696,6 +726,10 @@
         };
 
         function t() { return i18n[lang]; }
+
+        function serviceLabel(svc) {
+            return (t().services && t().services[svc.name]) || svc.label;
+        }
 
         function applyLang() {
             document.getElementById("subtitle").textContent = t().subtitle;
@@ -753,7 +787,7 @@
                     const checked = selected.has(svc.name) ? " checked" : "";
                     item.innerHTML =
                         '<input type="checkbox" id="svc-' + svc.name + '" value="' + svc.name + '"' + checked + '>' +
-                        '<label for="svc-' + svc.name + '">' + svc.label + '</label>';
+                        '<label for="svc-' + svc.name + '">' + serviceLabel(svc) + '</label>';
                     grid.appendChild(item);
                 }
 
