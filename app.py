@@ -51,6 +51,11 @@ LABEL_OVERRIDES = {
     "psb": "PSB",
     "sovcombank": "Sovcombank",
     "rosbank": "Rosbank",
+    "rostelecom": "Rostelecom",
+    "mts": "MTS",
+    "megafon": "MegaFon",
+    "beeline": "Beeline",
+    "tele2": "t2 / Tele2",
 }
 
 _last_generate_time = 0
