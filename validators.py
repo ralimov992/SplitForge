@@ -1,5 +1,7 @@
 import ipaddress
 
+# Historical draft of Russian ISP/service ranges. Not applied in validate_cidr.
+# Kept for reference; do not wire into NON_BLOCKED_RU without review.
 BLOCKED_RU_CIDRS = [
     ipaddress.ip_network("5.8.0.0/13"),
     ipaddress.ip_network("5.16.0.0/13"),
@@ -27,6 +29,9 @@ BLOCKED_RU_CIDRS = [
     ipaddress.ip_network("185.8.0.0/14"),
 ]
 
+# Russian networks that must NOT enter generated lists (Yandex, Mail.ru, VK, etc.).
+# Stage-1 bank/NSPK prefixes (sber, tbank, vtb, alfa, gazprombank, nspk) must never
+# be added here — they are exclude-from-tunnel networks and must pass validate_cidr.
 NON_BLOCKED_RU = []
 
 RESERVED_RANGES = [
