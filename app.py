@@ -41,6 +41,8 @@ LABEL_OVERRIDES = {
     "gosuslugi": "Gosuslugi",
     "fns": "FNS",
     "sfr": "SFR",
+    "x5": "X5",
+    "magnit": "Magnit",
 }
 
 _last_generate_time = 0
