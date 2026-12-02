@@ -38,6 +38,9 @@ LABEL_OVERRIDES = {
     "yandex": "Yandex",
     "max": "MAX",
     "avito": "Avito",
+    "gosuslugi": "Gosuslugi",
+    "fns": "FNS",
+    "sfr": "SFR",
 }
 
 _last_generate_time = 0
