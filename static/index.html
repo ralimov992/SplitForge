@@ -182,16 +182,58 @@
             color: var(--text);
         }
 
+        .list-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin: 0.75rem 1.5rem 0.5rem;
+            padding: 0.25rem;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .list-tab {
+            background: transparent;
+            border: none;
+            border-radius: 10px;
+            color: var(--text-muted);
+            padding: 0.75rem 1rem;
+            font-size: 0.9rem;
+            font-weight: 650;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        .list-tab:hover {
+            color: var(--text);
+            background: var(--surface-2);
+        }
+
+        .list-tab.active {
+            background: var(--accent);
+            color: var(--accent-fg);
+        }
+
+        .service-panel {
+            display: none;
+        }
+
+        .service-panel.active {
+            display: block;
+        }
+
         .service-group {
             padding: 1.25rem 1.5rem;
             border-bottom: 1px solid var(--border);
         }
 
-        .service-group:nth-child(odd) {
+        .service-panel .service-group:nth-child(odd) {
             background: var(--surface);
         }
 
-        .service-group:nth-child(even) {
+        .service-panel .service-group:nth-child(even) {
             background: var(--surface-alt);
         }
 
@@ -417,6 +459,15 @@
                 padding: 1rem 0.75rem 0.25rem;
             }
 
+            .list-tabs {
+                margin: 0.5rem 1rem 0.25rem;
+            }
+
+            .list-tab {
+                padding: 0.65rem 0.5rem;
+                font-size: 0.8rem;
+            }
+
             .service-grid {
                 grid-template-columns: repeat(2, 1fr);
                 gap: 0.15rem 0.75rem;
@@ -477,7 +528,15 @@
     <main>
         <div id="message" class="message"></div>
 
-        <div id="service-groups"></div>
+        <div class="list-tabs" id="list-tabs" role="tablist">
+            <button type="button" class="list-tab active" role="tab" data-tab="blacklist" id="tab-blacklist" aria-selected="true"></button>
+            <button type="button" class="list-tab" role="tab" data-tab="whitelist" id="tab-whitelist" aria-selected="false"></button>
+        </div>
+
+        <div id="service-groups">
+            <div class="service-panel active" id="panel-blacklist" role="tabpanel" data-tab="blacklist"></div>
+            <div class="service-panel" id="panel-whitelist" role="tabpanel" data-tab="whitelist"></div>
+        </div>
 
         <div class="controls-wrapper">
             <div class="controls">
@@ -518,8 +577,12 @@
         let services = [];
         let progressInterval = null;
         let lang = localStorage.getItem("splitforge-lang") || "en";
+        let activeTab = "blacklist";
 
         const serviceGroups = document.getElementById("service-groups");
+        const panelBlacklist = document.getElementById("panel-blacklist");
+        const panelWhitelist = document.getElementById("panel-whitelist");
+        const listTabs = document.getElementById("list-tabs");
         const formatSelector = document.getElementById("format-selector");
         const generateBtn = document.getElementById("generate-btn");
         const progressBar = document.getElementById("progress-bar");
@@ -545,6 +608,8 @@
                 rateLimit: "Rate limit: wait ",
                 progress: "Fetching data... ",
                 about: "About",
+                blacklist: "Blacklist",
+                whitelist: "Whitelist",
                 aboutText: [
                     "SplitForge collects IP ranges for VPN split tunneling. How ranges are found depends on where the service is hosted.",
                     "1. Official sources — services that publish their own IP ranges (AWS, GCP, Cloudflare, GitHub, Telegram).",
@@ -554,7 +619,6 @@
                     "Data is a snapshot taken when each update script runs. Rerun the scripts to refresh."
                 ],
                 groups: {
-                    "Russia": "Russia",
                     "Cloud": "Cloud",
                     "AI": "AI",
                     "Social": "Social",
@@ -564,7 +628,10 @@
                     "Work": "Work",
                     "Dev": "Dev",
                     "Files": "Files",
-                    "Other": "Other"
+                    "Other": "Other",
+                    "Banks": "Banks & NSPK",
+                    "IT": "IT & services",
+                    "Gov": "Government"
                 }
             },
             ru: {
@@ -579,6 +646,8 @@
                 rateLimit: "Подождите ",
                 progress: "Получение данных... ",
                 about: "О проекте",
+                blacklist: "Чёрный список",
+                whitelist: "Белый список",
                 aboutText: [
                     "SplitForge собирает IP-диапазоны для VPN split tunneling. Способ поиска диапазонов зависит от того, где размещён сервис.",
                     "1. Официальные источники — сервисы, публикующие собственные диапазоны (AWS, GCP, Cloudflare, GitHub, Telegram).",
@@ -588,7 +657,6 @@
                     "Данные — снимок на момент запуска скрипта обновления. Для актуальности перезапускайте скрипты."
                 ],
                 groups: {
-                    "Russia": "Россия",
                     "Cloud": "Облака",
                     "AI": "ИИ",
                     "Social": "Соцсети",
@@ -598,18 +666,16 @@
                     "Work": "Работа",
                     "Dev": "Разработка",
                     "Files": "Файлы",
-                    "Other": "Другое"
+                    "Other": "Другое",
+                    "Banks": "Банки и НСПК",
+                    "IT": "IT и сервисы",
+                    "Gov": "Госуслуги"
                 }
             }
         };
 
-        // Russia group: append new RU services here (banks → tech platforms → …).
-        const groups = {
-            "Russia": [
-                "sber", "tbank", "vtb", "alfa", "gazprombank", "nspk",
-                "vk", "yandex", "max", "avito",
-                "gosuslugi", "fns", "sfr"
-            ],
+        // Blacklist: foreign services for VPN tunnel.
+        const blacklistGroups = {
             "Cloud": ["aws", "gcp", "azure", "cloudflare", "digitalocean", "hetzner"],
             "AI": ["openai", "claude", "grok", "openrouter", "exa", "z_ai", "minimax", "qwen", "kimi", "mistral", "deepseek", "perplexity", "gemini", "copilot", "huggingface"],
             "Social": ["youtube", "facebook", "whatsapp", "telegram", "x_com", "instagram", "linkedin", "twitch", "discord", "reddit"],
@@ -622,11 +688,20 @@
             "Other": ["rutracker", "wikipedia"]
         };
 
+        // Whitelist: RU services (stages 1–3). Append new RU services here.
+        const whitelistGroups = {
+            "Banks": ["sber", "tbank", "vtb", "alfa", "gazprombank", "nspk"],
+            "IT": ["vk", "yandex", "max", "avito"],
+            "Gov": ["gosuslugi", "fns", "sfr"]
+        };
+
         function t() { return i18n[lang]; }
 
         function applyLang() {
             document.getElementById("subtitle").textContent = t().subtitle;
             document.getElementById("format-title").textContent = t().format;
+            document.getElementById("tab-blacklist").textContent = t().blacklist;
+            document.getElementById("tab-whitelist").textContent = t().whitelist;
             selectAllBtn.textContent = t().selectAll;
             aboutBtn.textContent = t().about;
             aboutTitle.textContent = t().about;
@@ -655,9 +730,9 @@
             }
         }
 
-        function renderServices() {
-            serviceGroups.innerHTML = "";
-            for (const [groupKey, names] of Object.entries(groups)) {
+        function renderPanel(panel, groupMap, selected) {
+            panel.innerHTML = "";
+            for (const [groupKey, names] of Object.entries(groupMap)) {
                 const groupServices = services.filter(s => names.includes(s.name));
                 if (groupServices.length === 0) continue;
 
@@ -675,16 +750,35 @@
                 for (const svc of groupServices) {
                     const item = document.createElement("div");
                     item.className = "service-item";
+                    const checked = selected.has(svc.name) ? " checked" : "";
                     item.innerHTML =
-                        '<input type="checkbox" id="svc-' + svc.name + '" value="' + svc.name + '">' +
+                        '<input type="checkbox" id="svc-' + svc.name + '" value="' + svc.name + '"' + checked + '>' +
                         '<label for="svc-' + svc.name + '">' + svc.label + '</label>';
                     grid.appendChild(item);
                 }
 
                 div.appendChild(grid);
-                serviceGroups.appendChild(div);
+                panel.appendChild(div);
             }
+        }
+
+        function renderServices() {
+            const selected = new Set(getSelectedServices());
+            renderPanel(panelBlacklist, blacklistGroups, selected);
+            renderPanel(panelWhitelist, whitelistGroups, selected);
+            setActiveTab(activeTab);
             updateButton();
+        }
+
+        function setActiveTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll(".list-tab").forEach(btn => {
+                const on = btn.dataset.tab === tab;
+                btn.classList.toggle("active", on);
+                btn.setAttribute("aria-selected", on ? "true" : "false");
+            });
+            panelBlacklist.classList.toggle("active", tab === "blacklist");
+            panelWhitelist.classList.toggle("active", tab === "whitelist");
         }
 
         function getSelectedServices() {
@@ -779,6 +873,12 @@
                 localStorage.setItem("splitforge-lang", lang);
                 applyLang();
             });
+        });
+
+        listTabs.addEventListener("click", (e) => {
+            const btn = e.target.closest(".list-tab");
+            if (!btn) return;
+            setActiveTab(btn.dataset.tab);
         });
 
         serviceGroups.addEventListener("change", updateButton);
