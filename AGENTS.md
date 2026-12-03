@@ -115,6 +115,8 @@ Each service lives in `services/<name>/` with exactly two files:
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success: `Updated <path>: <N> IPv4 ranges`
 
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. Large line counts (~thousands for AWS) are expected and fine for generation/import.
+
 ## Source of Services
 
 Services are migrated from the Obsidian vault at `E:\NextCloud\notes.ralimov.space\IT\Amnezia\Обновление списков\Сервисы\`. That vault remains the **primary** reference. When migrating:
