@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Обновляет azure.txt — Microsoft Azure IP ranges"""
+"""Обновляет azure.txt / azure.v6.txt — Microsoft Azure IP ranges"""
 import json, urllib.request, ipaddress, os, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "azure.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
+
+_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from cidr_io import write_service_lists, add_network
 
 # Microsoft публикует Azure IP ranges: https://www.microsoft.com/en-us/download/details.aspx?id=56519
 # Прямая ссылка на JSON (обновляется еженедельно)
@@ -27,24 +32,13 @@ except Exception:
     data = {"addressPrefixes": AZURE_FALLBACK}
 
 v4 = set()
+v6 = set()
 for entry in data.get("values", data.get("addressPrefixes", [])):
     if isinstance(entry, str):
         prefixes = [entry]
     else:
         prefixes = entry.get("properties", {}).get("addressPrefixes", [])
     for cidr in prefixes:
-        try:
-            net = ipaddress.ip_network(cidr, strict=False)
-            if net.version == 4:
-                v4.add(str(net))
-        except ValueError:
-            pass
+        add_network(v4, v6, cidr)
 
-if not v4:
-    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
-    sys.exit(1)
-
-with open(OUT, "w") as f:
-    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
-
-print(f"Updated {OUT}: {len(v4)} IPv4 ranges")
+write_service_lists(OUT, v4, v6=v6)
