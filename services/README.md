@@ -36,6 +36,7 @@
 | Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
 | Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
 | Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
+| Raiffeisen RU | AS31174 | Собственный ASN (3 префикса) — короткий список ожидаем |
 | SFR / ПФР | AS34851, AS199922 | Собственные ASN; размер списка = анонсы ASN (+ covering SSO при необходимости) |
 | MAX | AS47764 (выделенный префикс) | Известный `155.212.192.0/20` + DNS max.ru/oneme.ru. Полный VK ASN — сервис `vk`, сюда не включаем. |
 
