@@ -1,31 +1,38 @@
 #!/usr/bin/env python3
-"""Обновляет gcp.txt — Google Cloud IP ranges"""
+"""Обновляет gcp.txt / gcp.v6.txt — Google Cloud IP ranges"""
 import json, urllib.request, ipaddress, os, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "gcp.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
+_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from cidr_io import write_service_lists
+
 # Google Cloud публикует свои диапазоны через JSON endpoint
 # Источник: https://www.gstatic.com/ipranges/cloud.json
 data = json.loads(urllib.request.urlopen("https://www.gstatic.com/ipranges/cloud.json", timeout=15).read())
 
 v4 = set()
+v6 = set()
 for entry in data.get("prefixes", []):
-    p = entry.get("ipv4Prefix") or entry.get("ipv6Prefix")
-    if p:
+    p4 = entry.get("ipv4Prefix")
+    p6 = entry.get("ipv6Prefix")
+    if p4:
         try:
-            net = ipaddress.ip_network(p, strict=False)
+            net = ipaddress.ip_network(p4, strict=False)
             if net.version == 4:
                 v4.add(str(net))
         except ValueError:
             pass
+    if p6:
+        try:
+            net = ipaddress.ip_network(p6, strict=False)
+            if net.version == 6:
+                v6.add(str(net))
+        except ValueError:
+            pass
 
-if not v4:
-    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
-    sys.exit(1)
-
-with open(OUT, "w") as f:
-    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
-
-print(f"Updated {OUT}: {len(v4)} IPv4 ranges")
+write_service_lists(OUT, v4, v6=v6)

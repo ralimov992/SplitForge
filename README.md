@@ -66,16 +66,17 @@ git pull && docker-compose up -d --build
 
 ### `GET /api/services`
 
-Lists available services with CIDR counts.
+Lists available services with IPv4 (`count`) and IPv6 (`count_v6`) CIDR counts.
 
 ### `POST /api/generate`
 
-Generates and downloads a file. Rate-limited to one request per 2 minutes.
+Generates and downloads a file. Rate-limited to one request per 2 minutes. Set `ipv6` to `true` to merge `<service>.v6.txt` ranges (needed for dual-stack clients that would otherwise bypass the VPN).
 
 ```json
 {
   "services": ["youtube", "aws", "discord"],
-  "format": "amnezia"
+  "format": "amnezia",
+  "ipv6": false
 }
 ```
 

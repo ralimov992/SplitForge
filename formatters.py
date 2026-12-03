@@ -8,15 +8,40 @@ def format_amnezia(cidrs: list[str]) -> str:
 
 
 def format_mikrotik(cidrs: list[str], list_name: str = "splitforge") -> str:
-    lines = [
-        f'/ip firewall address-list remove [find list="{list_name}" dynamic=no];',
-        ":delay 5s",
-        "",
-        "/ip firewall address-list",
-    ]
+    v4 = []
+    v6 = []
     for c in cidrs:
-        lines.append(f'add list={list_name} address={c} comment="splitforge"')
-    return "\n".join(lines) + "\n"
+        try:
+            net = ipaddress.ip_network(c, strict=False)
+        except ValueError:
+            continue
+        if net.version == 4:
+            v4.append(c)
+        else:
+            v6.append(c)
+
+    lines = []
+    if v4:
+        lines.extend([
+            f'/ip firewall address-list remove [find list="{list_name}" dynamic=no];',
+            ":delay 5s",
+            "",
+            "/ip firewall address-list",
+        ])
+        for c in v4:
+            lines.append(f'add list={list_name} address={c} comment="splitforge"')
+    if v6:
+        if lines:
+            lines.append("")
+        lines.extend([
+            f'/ipv6 firewall address-list remove [find list="{list_name}" dynamic=no];',
+            ":delay 5s",
+            "",
+            "/ipv6 firewall address-list",
+        ])
+        for c in v6:
+            lines.append(f'add list={list_name} address={c} comment="splitforge"')
+    return "\n".join(lines) + ("\n" if lines else "")
 
 
 def format_text(cidrs: list[str]) -> str:
