@@ -62,7 +62,8 @@ splitforge/
 ├── README.md               # Human-facing project overview
 ├── .github/
 │   └── workflows/
-│       └── update-services.yml  # GitHub Actions: daily script runner
+│       ├── update-services.yml  # GitHub Actions: daily script runner
+│       └── deploy.yml           # GitHub Actions: code deploy to VPS
 ├── static/
 │   └── index.html          # Frontend (single file, zero dependencies)
 ├── services/
@@ -73,7 +74,7 @@ splitforge/
 │   │   ├── aws.txt
 │   │   └── aws_update.py
 │   └── ...                 # One folder per service
-├── validators.py           # CIDR validation (bogon, RFC1918, CGNAT, multicast, RUNET)
+├── validators.py           # CIDR validation (bogon, RFC1918, CGNAT, multicast)
 └── formatters.py           # Output format converters
 ```
 
@@ -115,6 +116,8 @@ Each service lives in `services/<name>/` with exactly two files:
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success: `Updated <path>: <N> IPv4 ranges`
 
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. The scripts collapse adjacent and overlapping prefixes (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
+
 ## Source of Services
 
 Services are migrated from the Obsidian vault at `E:\NextCloud\notes.ralimov.space\IT\Amnezia\Обновление списков\Сервисы\`. That vault remains the **primary** reference. When migrating:
@@ -141,9 +144,8 @@ Services are migrated from the Obsidian vault at `E:\NextCloud\notes.ralimov.spa
 - CGNAT (`100.64.0.0/10`)
 - Loopback, link-local, multicast, reserved
 - TEST-NET ranges
-- Non-blocklisted Russian IPs (Yandex, Mail.ru, VK, Gosuslugi, etc.)
 
-Do **not** filter out blocklisted Russian CIDRs — those should go through VPN.
+`NON_BLOCKED_RU` is empty by design — no Russian IP filter is active. RU whitelist prefixes (banks, platforms, gov, retail, etc.) must never be added there; they are exclude-from-tunnel networks and must pass `validate_cidr`. Do not wire historical `BLOCKED_RU_CIDRS` into `NON_BLOCKED_RU` without review.
 
 ## Rate Limiting
 
