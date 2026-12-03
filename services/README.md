@@ -21,6 +21,7 @@
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress; клиентский UI — Cloudflare, см. ограничения) |
 | Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
 | Azure | Microsoft Service Tags (fallback: известные CIDR) |
+| Claude / Anthropic | `platform.claude.com/docs/en/api/ip-addresses` (inbound + outbound IPv4) |
 
 ### Уровень 2. BGP-анонсы ASN
 
@@ -30,7 +31,7 @@
 |--------|-----|----------|
 | Hetzner | AS24940 | `stat.ripe.net/data/announced-prefixes` |
 | DigitalOcean | AS14061 | то же |
-| Claude/Anthropic | AS160.79 | известные диапазоны `160.79.0.0/16`, `160.111.0.0/16` |
+| Claude/Anthropic | AS399358 | BGP подтверждает inbound `160.79.104.0/23`; полный список — официальные docs (см. Уровень 1) |
 | Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
 | Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
 | Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
