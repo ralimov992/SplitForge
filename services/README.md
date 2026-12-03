@@ -52,7 +52,7 @@
 | Discord | Cloudflare | `discord.com`, `gateway.discord.gg` + диапазон `162.159.128.0/17` |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
-| DeepSeek | CloudFront | `deepseek.com`, `chat.deepseek.com`, `api.deepseek.com` |
+| DeepSeek | CloudFront + сторонние CDN | Расширенный DNS (`chat`/`api`/`cdn`/`static`/`download`/`status`/…) + covering `/20+`. Своего ASN нет; полный CloudFront не берём. |
 | Perplexity | Cloudflare | `perplexity.ai`, `api.perplexity.ai` |
 | Spotify | GCP + Fastly | `spotify.com`, `accounts.spotify.com`, `api.spotify.com`, `player.spotify.com` |
 | Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
@@ -87,6 +87,12 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| DeepSeek | CloudFront + сторонние CDN | Основной сайт/API за CloudFront; cdn/static — китайские CDN; status — Aliyun. Своего ASN нет; полный CloudFront не берём. |
 
 ## Контракт update-скриптов
 
