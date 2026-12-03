@@ -53,7 +53,7 @@
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
 | DeepSeek | CloudFront | `deepseek.com`, `chat.deepseek.com`, `api.deepseek.com` |
-| Perplexity | Cloudflare | `perplexity.ai`, `api.perplexity.ai` |
+| Perplexity | Cloudflare | Расширенный DNS + covering `/20+`. Весь Cloudflare не берём. |
 | Spotify | GCP + Fastly | `spotify.com`, `accounts.spotify.com`, `api.spotify.com`, `player.spotify.com` |
 | Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
 | Gemini | Google | `gemini.google.com` |
@@ -87,6 +87,12 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Perplexity | Cloudflare | UI/API за Cloudflare; covering-префиксы точечных edge, не весь CF. |
 
 ## Контракт update-скриптов
 
