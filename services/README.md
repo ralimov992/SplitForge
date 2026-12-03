@@ -48,7 +48,7 @@
 | Z.ai | Alibaba Cloud | `z.ai`, `chat.z.ai` |
 | MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
 | Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
-| Kimi | Volcengine | `kimi.moonshot.cn`, `api.moonshot.cn`, `platform.moonshot.cn` |
+| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. |
 | Discord | Cloudflare | `discord.com`, `gateway.discord.gg` + диапазон `162.159.128.0/17` |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
@@ -87,6 +87,12 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
 
 ## Контракт update-скриптов
 
