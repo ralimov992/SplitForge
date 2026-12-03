@@ -87,6 +87,7 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+- **Lamoda / ServicePipe.** Живой сайт часто за AS201706 (SERVICEPIPE) — общий scrubbing. Берём свой AS57906 + covering точечных edge, не весь ServicePipe.
 
 ## Контракт update-скриптов
 
