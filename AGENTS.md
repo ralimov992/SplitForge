@@ -115,6 +115,8 @@ Each service lives in `services/<name>/` with exactly two files:
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success: `Updated <path>: <N> IPv4 ranges`
 
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. The scripts collapse adjacent and overlapping prefixes (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
+
 ## Source of Services
 
 Services are migrated from the Obsidian vault at `<private-notes>\Обновление списков\Сервисы\`. That vault remains the **primary** reference. When migrating:

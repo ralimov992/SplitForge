@@ -26,7 +26,6 @@ jobs:
           declare -A pids
           for d in services/*/; do
             n=$(basename "$d")
-            if [ "$n" = "aws" ] || [ "$n" = "gcp" ]; then continue; fi
             if [ -f "${d}${n}_update.py" ]; then
               python3 "${d}${n}_update.py" &
               pids[$!]=$n
