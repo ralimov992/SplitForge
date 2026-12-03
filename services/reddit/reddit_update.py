@@ -28,8 +28,15 @@ def resolve(host):
             cmd.append(f"@{server}")
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
-            addrs = [l.strip().rstrip(".") for l in r.stdout.split("\n")]
-            v4 = [a for a in addrs if a.count(".") == 3 and ":" not in a]
+            v4 = []
+            for line in r.stdout.split("\n"):
+                a = line.strip().rstrip(".")
+                try:
+                    ip = ipaddress.ip_address(a)
+                    if ip.version == 4:
+                        v4.append(str(ip))
+                except ValueError:
+                    pass
             if v4:
                 return v4
         except Exception:
