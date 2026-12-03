@@ -1,14 +1,20 @@
 #!/usr/bin/env python3
-"""Update gazprombank.txt — Gazprombank IPv4 ranges (RIPEstat ASN + DNS)."""
+"""Update gazprombank.txt — Gazprombank IPv4 ranges (RIPEstat ASN + DNS).
+
+AS35022 is the classic Gazprombank ASN; the public website currently sits on
+AS209030. Also include regional AS48033 / AS51536. Expand brand hosts; do not
+pull unrelated hosting/CDN ASNs wholesale.
+"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "gazprombank.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
-ASNS = ["AS35022"]
+ASNS = ["AS35022", "AS209030", "AS48033", "AS51536"]
 HOSTS = [
     "gazprombank.ru", "www.gazprombank.ru", "gpb.ru", "www.gpb.ru",
+    "ib.gazprombank.ru", "online.gazprombank.ru",
 ]
 DNS_SERVERS = ["8.8.8.8", ""]
 
