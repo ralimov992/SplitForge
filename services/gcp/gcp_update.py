@@ -25,7 +25,10 @@ if not v4:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
     sys.exit(1)
 
+# Merge adjacent/overlapping prefixes: same coverage, ~4x fewer lines
+v4 = [str(n) for n in ipaddress.collapse_addresses(ipaddress.ip_network(x) for x in v4)]
+
 with open(OUT, "w") as f:
-    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
+    f.write("\n".join(v4) + "\n")
 
 print(f"Updated {OUT}: {len(v4)} IPv4 ranges")
