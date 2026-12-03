@@ -33,6 +33,10 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 ## Available Services
 
+UI splits services into **Blacklist** (through VPN) and **Whitelist** (exclude from tunnel / RU).
+
+### Blacklist
+
 | Category | Services |
 |----------|----------|
 | Cloud | AWS, Google, Azure, Cloudflare, DigitalOcean, Hetzner |
@@ -45,6 +49,19 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 | Dev | GitHub, GitLab, Docker Hub |
 | Files | Dropbox |
 | Other | RuTracker, Wikipedia |
+
+### Whitelist (RU)
+
+| Category | Services |
+|----------|----------|
+| Banks & NSPK | Sber, T-Bank, VTB, Alfa-Bank, Gazprombank, NSPK, PSB, Sovcombank, Rosbank, Raiffeisen |
+| IT & services | VK, Yandex, MAX, Avito, HH.ru, 2GIS |
+| Marketplaces | Ozon, Wildberries |
+| Retail | X5, Magnit, Lenta, DNS Shop, M.Video, VkusVill, Citilink, Lamoda |
+| Delivery | Russian Post, CDEK |
+| Streaming RU | Okko, IVI, Wink, Rutube |
+| Government | Gosuslugi, FNS, SFR |
+| ISP / Providers | Rostelecom, MTS, MegaFon, Beeline, t2 / Tele2 |
 
 Each service has its own update script that fetches current CIDR ranges from official APIs or DNS. Scripts run daily via GitHub Actions (03:00 UTC = 06:00 MSK). To pull fresh data locally:
 
@@ -125,9 +142,8 @@ CIDRs are validated to exclude:
 - Private ranges (RFC1918)
 - CGNAT, loopback, link-local, multicast, reserved
 - TEST-NET ranges
-- Non-blocklisted Russian IPs (Yandex, Mail.ru, VK, etc.)
 
-Blocklisted Russian CIDRs pass through — those are the ones that need VPN.
+`NON_BLOCKED_RU` in `validators.py` is empty — no Russian networks are filtered at validation time. RU whitelist services (banks, gov, retail, etc.) are selected explicitly and must pass through. Do not populate `NON_BLOCKED_RU` without review.
 
 ## Deployment
 
