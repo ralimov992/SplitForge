@@ -23,13 +23,27 @@ jobs:
 
       - name: Run update scripts
         run: |
+          declare -A pids
           for d in services/*/; do
             n=$(basename "$d")
-            [ -f "${d}${n}_update.py" ] && python3 "${d}${n}_update.py" &
+            if [ -f "${d}${n}_update.py" ]; then
+              python3 "${d}${n}_update.py" &
+              pids[$!]=$n
+            fi
           done
-          wait || true
+          failed=()
+          for pid in "${!pids[@]}"; do
+            if ! wait "$pid"; then
+              failed+=("${pids[$pid]}")
+            fi
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            echo "Failed update scripts: ${failed[*]}"
+            exit 1
+          fi
 
       - name: Commit and push if changed
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
