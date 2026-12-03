@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Update lamoda.txt — Lamoda retail IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses AS57906 (LAMODA-AS / Kupishoes LLC). Shared CDN/cloud ASNs are not
-pulled wholesale; brand hosts on CDN land as DNS /32 when outside AS57906.
+AS201706 originates the live lamoda.ru / api / regional sites. AS57906
+(LAMODA-AS / Kupishoes) still announces related prefixes — keep both.
+Shared CDN/cloud ASNs are not pulled wholesale; brand hosts outside these
+ASNs land as DNS /32.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -10,9 +12,10 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "lamoda.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
-ASNS = ["AS57906"]
+ASNS = ["AS201706", "AS57906"]
 HOSTS = [
-    "lamoda.ru", "www.lamoda.ru",
+    "lamoda.ru", "www.lamoda.ru", "api.lamoda.ru",
+    "www.lamoda.by", "www.lamoda.kz",
 ]
 DNS_SERVERS = ["8.8.8.8", ""]
 
