@@ -18,8 +18,10 @@
 | GCP | `gstatic.com/ipranges/cloud.json` |
 | Cloudflare | `cloudflare.com/ips-v4` |
 | GitHub | `api.github.com/meta` |
+| Discord | `cdn.discordapp.com/ipranges/discord.json` (egress; клиентский UI — Cloudflare, см. ограничения) |
 | Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
 | Azure | Microsoft Service Tags (fallback: известные CIDR) |
+| Claude / Anthropic | `platform.claude.com/docs/en/api/ip-addresses` (inbound + outbound IPv4) |
 
 ### Уровень 2. BGP-анонсы ASN
 
@@ -29,12 +31,14 @@
 |--------|-----|----------|
 | Hetzner | AS24940 | `stat.ripe.net/data/announced-prefixes` |
 | DigitalOcean | AS14061 | то же |
-| Claude/Anthropic | AS160.79 | известные диапазоны `160.79.0.0/16`, `160.111.0.0/16` |
+| Claude/Anthropic | AS399358 | BGP подтверждает inbound `160.79.104.0/23`; полный список — официальные docs (см. Уровень 1) |
 | Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
 | Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
 | Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
 | Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
 | Raiffeisen RU | AS31174 | Собственный ASN (3 префикса) — короткий список ожидаем |
+| SFR / ПФР | AS34851, AS199922 | Собственные ASN; размер списка = анонсы ASN (+ covering SSO при необходимости) |
+| MAX | AS47764 (выделенный префикс) | Известный `155.212.192.0/20` + DNS max.ru/oneme.ru. Полный VK ASN — сервис `vk`, сюда не включаем. |
 
 ### Уровень 3. DNS-резолвинг
 
@@ -46,22 +50,28 @@
 | Grok | Cloudflare | `x.ai`, `grok.com` |
 | OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
 | Mistral | Cloudflare | `mistral.ai`, `api.mistral.ai`, `chat.mistral.ai`, `codestral.mistral.ai` |
-| Z.ai | Alibaba Cloud | `z.ai`, `chat.z.ai` |
+| Z.ai | Alibaba Cloud | DNS z.ai/bigmodel + covering `/20+`. Полный Aliyun ASN не берём. |
 | MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
 | Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
-| Kimi | Volcengine | `kimi.moonshot.cn`, `api.moonshot.cn`, `platform.moonshot.cn` |
+| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. |
 | Discord | Cloudflare | `discord.com`, `gateway.discord.gg` + диапазон `162.159.128.0/17` |
+| Kimi | Volcengine | `kimi.moonshot.cn`, `api.moonshot.cn`, `platform.moonshot.cn` |
+| Discord | Cloudflare + official egress | Официальный `cdn.discordapp.com/ipranges/discord.json` (egress Discordbot/media/api) + клиентский Cloudflare `162.159.128.0/17` + DNS. Клиентский UI/gateway — за Cloudflare; весь Cloudflare не берём. |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
 | DeepSeek | CloudFront | `deepseek.com`, `chat.deepseek.com`, `api.deepseek.com` |
+| Perplexity | Cloudflare | Расширенный DNS + covering `/20+`. Весь Cloudflare не берём. |
+| DeepSeek | CloudFront + сторонние CDN | Расширенный DNS (`chat`/`api`/`cdn`/`static`/`download`/`status`/…) + covering `/20+`. Своего ASN нет; полный CloudFront не берём. |
 | Perplexity | Cloudflare | `perplexity.ai`, `api.perplexity.ai` |
 | Spotify | GCP + Fastly | `spotify.com`, `accounts.spotify.com`, `api.spotify.com`, `player.spotify.com` |
 | Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
 | Gemini | Google | `gemini.google.com` |
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
-| Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
+| Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
 | GitLab | GCP | `gitlab.com` |
+| Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
+| GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
 | Airbnb | Own + Akamai | `airbnb.com`, `www.airbnb.com`, `api.airbnb.com` |
 
@@ -81,6 +91,7 @@
 | Netflix | BGP AS2906/AS11403/AS40027 + DNS (api на AWS) |
 | Steam | BGP AS32590 + DNS магазина (Akamai) |
 | Zoom | BGP AS30103 + DNS (совпадает с BGP) |
+| MAX | `155.212.192.0/20` (выделенный блок VK) + DNS max.ru / oneme.ru |
 
 ## Ограничения
 
@@ -88,6 +99,42 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+- **Gazprombank / Kaspersky edge.** Публичный сайт может резолвиться в AS209030 (KL-KDP). Это чужой ASN — берём covering точечного префикса, не весь AS209030.
+- **M.Video / Storm Networks.** Живой сайт часто за AS43298 (Storm Networks) — общий хостинг. Берём свой AS52047 + covering точечных edge, не весь Storm Networks.
+- **Lamoda / ServicePipe.** Живой сайт часто за AS201706 (SERVICEPIPE) — общий scrubbing. Берём свой AS57906 + covering точечных edge, не весь ServicePipe.
+- **MAX / VK.** MAX живёт в выделенном `155.212.192.0/20` внутри AS47764. Полный VK ASN намеренно не включаем (это сервис `vk`); Mail.ru / OK.ru делят ту же компанию.
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| DeepSeek | CloudFront + сторонние CDN | Основной сайт/API за CloudFront; cdn/static — китайские CDN; status — Aliyun. Своего ASN нет; полный CloudFront не берём. |
+| GitLab | Cloudflare (+ GCP registry/pages) | `gitlab.com` / UI за Cloudflare; официальные диапазоны Web/API fleet и registry — отдельные. Весь Cloudflare не включаем. |
+| Discord | Cloudflare | Клиентский UI/gateway живут на Cloudflare anycast (`162.159.128.0/17`). Официальный JSON — **egress** Discordbot/media/api, не полный клиентский вход. Весь Cloudflare не включаем. |
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Perplexity | Cloudflare | UI/API за Cloudflare; covering-префиксы точечных edge, не весь CF. |
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list. |
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering-префиксы; Aliyun `/17–/18` parents отбрасываются. |
 
 ## Контракт update-скриптов
 
