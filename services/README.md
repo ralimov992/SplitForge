@@ -60,7 +60,7 @@
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
 | Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
-| GitLab | GCP | `gitlab.com` |
+| GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
 | Airbnb | Own + Akamai | `airbnb.com`, `www.airbnb.com`, `api.airbnb.com` |
 
@@ -87,6 +87,12 @@
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
 - **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Для AI-сервисов берём точечные `/32`, а не весь CDN.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| GitLab | Cloudflare (+ GCP registry/pages) | `gitlab.com` / UI за Cloudflare; официальные диапазоны Web/API fleet и registry — отдельные. Весь Cloudflare не включаем. |
 
 ## Контракт update-скриптов
 
