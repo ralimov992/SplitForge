@@ -56,6 +56,18 @@ LABEL_OVERRIDES = {
     "megafon": "MegaFon",
     "beeline": "Beeline",
     "tele2": "t2 / Tele2",
+    "pochta": "Russian Post",
+    "cdek": "CDEK",
+    "hh": "HH.ru",
+    "dgis": "2GIS",
+    "okko": "Okko",
+    "ivi": "IVI",
+    "wink": "Wink",
+    "rutube": "Rutube",
+    "vkusvill": "VkusVill",
+    "citilink": "Citilink",
+    "lamoda": "Lamoda",
+    "raiffeisen": "Raiffeisen",
 }
 
 _last_generate_time = 0
