@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Update raiffeisen.txt — Raiffeisenbank Russia IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses AS31174 (RBRU-AS / AO RAIFFEISENBANK). Shared CDN ASNs are not pulled
-wholesale; brand hosts on CDN land as DNS /32 when outside AS31174.
+AS31174 (RBRU-AS / AO RAIFFEISENBANK) is bank-owned and announces only three
+IPv4 prefixes — the short list is expected. Expand brand hosts; covering
+prefixes (capped at /20) only for addresses outside AS31174. Shared CDN
+ASNs are not pulled wholesale.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -13,6 +15,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 ASNS = ["AS31174"]
 HOSTS = [
     "raiffeisen.ru", "www.raiffeisen.ru", "online.raiffeisen.ru",
+    "rbo.raiffeisen.ru",
 ]
 DNS_SERVERS = ["8.8.8.8", ""]
 
@@ -24,13 +27,34 @@ def resolve(host):
             cmd.append(f"@{server}")
         try:
             r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
-            addrs = [l.strip().rstrip(".") for l in r.stdout.split("\n")]
-            v4 = [a for a in addrs if a.count(".") == 3 and ":" not in a]
+            v4 = []
+            for line in r.stdout.split("\n"):
+                a = line.strip().rstrip(".")
+                try:
+                    ip = ipaddress.ip_address(a)
+                    if ip.version == 4:
+                        v4.append(str(ip))
+                except ValueError:
+                    pass
             if v4:
                 return v4
         except Exception:
             pass
     return []
+
+
+def covering_prefix(addr):
+    try:
+        data = json.loads(urllib.request.urlopen(
+            f"https://stat.ripe.net/data/network-info/data.json?resource={addr}", timeout=20).read())
+        prefix = data.get("data", {}).get("prefix")
+        if prefix:
+            net = ipaddress.ip_network(prefix, strict=False)
+            if net.version == 4 and net.prefixlen >= 20:
+                return str(net)
+    except Exception:
+        pass
+    return None
 
 
 v4 = set()
@@ -48,15 +72,30 @@ for asn in ASNS:
     except Exception:
         pass
 
-covered = list(v4)
+resolved = []
 for host in HOSTS:
     for addr in resolve(host):
+        resolved.append(addr)
         try:
             ip = ipaddress.ip_address(addr)
-            if not any(ip in ipaddress.ip_network(c, strict=False) for c in covered):
-                v4.add(f"{addr}/32")
+            if any(ip in ipaddress.ip_network(c, strict=False) for c in list(v4)):
+                continue
         except ValueError:
-            pass
+            continue
+        prefix = covering_prefix(addr)
+        if prefix:
+            v4.add(prefix)
+        else:
+            v4.add(f"{addr}/32")
+
+covered = list(v4)
+for addr in resolved:
+    try:
+        ip = ipaddress.ip_address(addr)
+        if not any(ip in ipaddress.ip_network(c, strict=False) for c in covered):
+            v4.add(f"{addr}/32")
+    except ValueError:
+        pass
 
 if not v4:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
