@@ -34,6 +34,7 @@
 | Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
 | Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
 | Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
+| Raiffeisen RU | AS31174 | Собственный ASN (3 префикса) — короткий список ожидаем |
 
 ### Уровень 3. DNS-резолвинг
 
