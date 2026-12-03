@@ -66,6 +66,8 @@
 | Gemini | Google | `gemini.google.com` |
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
+| Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
+| GitLab | GCP | `gitlab.com` |
 | Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
@@ -119,6 +121,12 @@
 | Сервис | CDN | Что это значит для списка |
 |--------|-----|---------------------------|
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
+
+### Cloudflare / CDN — явные лимиты по сервисам
+
+| Сервис | CDN | Что это значит для списка |
+|--------|-----|---------------------------|
+| Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list. |
 
 ## Контракт update-скриптов
 
