@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Update mvideo.txt — M.Video / Eldorado IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses AS52047 (M-Video-AS / OOO MVM) — holding ASN for M.Video–Eldorado.
-Eldorado-labelled prefixes on third-party hosts (e.g. Data Storage Center
-AS49063) are not pulled wholesale; brand domains are DNS /32 when outside
-AS52047.
+AS43298 announces the live mvideo.ru / eldorado.ru edges. AS52047
+(M-Video-AS / OOO MVM) still announces a holding prefix — keep both.
+Do not pull third-party Data Storage Center ASNs wholesale; brand hosts
+outside these ASNs land as DNS /32.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -12,9 +12,9 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "mvideo.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
-ASNS = ["AS52047"]
+ASNS = ["AS43298", "AS52047"]
 HOSTS = [
-    "mvideo.ru", "www.mvideo.ru", "www.mvid.ru",
+    "mvideo.ru", "www.mvideo.ru", "www.mvid.ru", "api.mvideo.ru",
     "eldorado.ru", "www.eldorado.ru",
 ]
 DNS_SERVERS = ["8.8.8.8", ""]
