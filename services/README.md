@@ -61,7 +61,7 @@
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
 | Reddit | Fastly | `reddit.com`, `old.reddit.com`, `api.reddit.com`, `oauth.reddit.com`, `gateway.reddit.com` |
-| GitLab | GCP | `gitlab.com` |
+| GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Booking | CloudFront | `booking.com`, `www.booking.com`, `secure.booking.com` |
 | Airbnb | Own + Akamai | `airbnb.com`, `www.airbnb.com`, `api.airbnb.com` |
 
@@ -93,6 +93,7 @@
 
 | Сервис | CDN | Что это значит для списка |
 |--------|-----|---------------------------|
+| GitLab | Cloudflare (+ GCP registry/pages) | `gitlab.com` / UI за Cloudflare; официальные диапазоны Web/API fleet и registry — отдельные. Весь Cloudflare не включаем. |
 | Discord | Cloudflare | Клиентский UI/gateway живут на Cloudflare anycast (`162.159.128.0/17`). Официальный JSON — **egress** Discordbot/media/api, не полный клиентский вход. Весь Cloudflare не включаем. |
 
 ## Контракт update-скриптов
