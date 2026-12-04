@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Обновляет digitalocean.txt — DigitalOcean IP ranges (RIPE stat AS14061 + DNS)"""
+"""Обновляет digitalocean.txt — DigitalOcean IP ranges (RIPEstat + DNS).
+
+AS14061 main; AS393406 (DigitalOcean) and AS46652 (ServerStack / DO)
+added 2026-12-04 — same company.
+"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -11,28 +15,30 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
+ASNS = ["AS14061", "AS393406", "AS46652"]
 HOSTS = ["www.digitalocean.com", "cloud.digitalocean.com", "status.digitalocean.com", "api.digitalocean.com"]
 
 
 v4 = set()
-
 v6 = set()
-try:
-    data = json.loads(urllib.request.urlopen("https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS14061", timeout=30).read())
-    for p in data.get("data", {}).get("prefixes", []):
-        try:
-            net = ipaddress.ip_network(p["prefix"], strict=False)
-            if net.version == 4:
-                v4.add(str(net))
-            else:
-                v6.add(str(net))
-        except (ValueError, KeyError):
-            pass
-except Exception as e:
-    print(
-        f"Warning: DigitalOcean RIPEstat AS14061 failed ({e}); falling back to DNS only",
-        file=sys.stderr,
-    )
+for asn in ASNS:
+    try:
+        data = json.loads(urllib.request.urlopen(
+            f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}", timeout=30).read())
+        for p in data.get("data", {}).get("prefixes", []):
+            try:
+                net = ipaddress.ip_network(p["prefix"], strict=False)
+                if net.version == 4:
+                    v4.add(str(net))
+                else:
+                    v6.add(str(net))
+            except (ValueError, KeyError):
+                pass
+    except Exception as e:
+        print(
+            f"Warning: DigitalOcean RIPEstat {asn} failed ({e})",
+            file=sys.stderr,
+        )
 
 for host in HOSTS:
     for addr in resolve_host(host):
