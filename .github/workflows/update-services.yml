@@ -23,20 +23,29 @@ jobs:
 
       - name: Run update scripts
         run: |
-          declare -A pids
-          for d in services/*/; do
-            n=$(basename "$d")
-            if [ -f "${d}${n}_update.py" ]; then
-              python3 "${d}${n}_update.py" &
-              pids[$!]=$n
-            fi
-          done
-          failed=()
-          for pid in "${!pids[@]}"; do
-            if ! wait "$pid"; then
-              failed+=("${pids[$pid]}")
-            fi
-          done
+          # Cap parallelism to reduce RIPEstat / DNS stampedes (#49). Keep
+          # collecting failures and exit 1 so the job still fails closed (#21).
+          # Fail names go to a side file so script stdout stays in the job log.
+          mapfile -t scripts < <(
+            for d in services/*/; do
+              n=$(basename "$d")
+              if [ -f "${d}${n}_update.py" ]; then
+                printf '%s\n' "${d}${n}_update.py"
+              fi
+            done | sort
+          )
+          fail_file=$(mktemp)
+          export SPLITFORGE_UPDATE_FAIL_FILE="$fail_file"
+          printf '%s\0' "${scripts[@]}" \
+            | xargs -0 -n 1 -P 8 bash -c '
+                if ! python3 "$1"; then
+                  flock "$SPLITFORGE_UPDATE_FAIL_FILE" \
+                    printf "%s\n" "$(basename "$(dirname "$1")")" >> "$SPLITFORGE_UPDATE_FAIL_FILE"
+                fi
+              ' _
+          mapfile -t failed < "$fail_file"
+          rm -f "$fail_file"
+          unset SPLITFORGE_UPDATE_FAIL_FILE
           if [ ${#failed[@]} -gt 0 ]; then
             echo "Failed update scripts: ${failed[*]}"
             exit 1

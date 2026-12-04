@@ -23,6 +23,7 @@ FALLBACK = [
 v4_nets = set()
 v6_nets = set()
 
+primary_ok = False
 try:
     d = urllib.request.urlopen(CIDR_URL, timeout=15).read().decode()
     for line in d.splitlines():
@@ -33,11 +34,13 @@ try:
                 v4_nets.add(net)
             else:
                 v6_nets.add(net)
+            primary_ok = True
         except ValueError:
             pass
-except Exception:
-    pass
+except Exception as e:
+    print(f"Warning: Telegram cidr.txt failed: {e}", file=sys.stderr)
 
+ripe_ok = False
 for asn in ASNS:
     try:
         data = json.loads(urllib.request.urlopen(
@@ -49,13 +52,17 @@ for asn in ASNS:
                     v4_nets.add(net)
                 else:
                     v6_nets.add(net)
+                ripe_ok = True
             except (ValueError, KeyError):
                 pass
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
 
-if not v4_nets and not v6_nets:
-    print("Warning: both cidr.txt and RIPEstat unreachable, using embedded fallback only")
+if not primary_ok and not ripe_ok:
+    print(
+        "Warning: both cidr.txt and RIPEstat unreachable, using embedded fallback only",
+        file=sys.stderr,
+    )
 
 for line in FALLBACK:
     v4_nets.add(ipaddress.ip_network(line, strict=False))

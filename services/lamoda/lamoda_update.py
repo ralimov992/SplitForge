@@ -15,7 +15,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from cidr_io import write_service_lists, add_network, add_address, resolve_host
+from cidr_io import write_service_lists, add_network, add_address, resolve_host, covering_prefix
 
 ASNS = ["AS57906"]
 HOSTS = [
@@ -29,20 +29,6 @@ def resolve(host):
     return resolve_host(host, DNS_SERVERS)
 
 
-def covering_prefix(addr):
-    try:
-        data = json.loads(urllib.request.urlopen(
-            f"https://stat.ripe.net/data/network-info/data.json?resource={addr}", timeout=20).read())
-        prefix = data.get("data", {}).get("prefix")
-        if prefix:
-            net = ipaddress.ip_network(prefix, strict=False)
-            if net.version == 4 and net.prefixlen >= 20:
-                return str(net)
-            if net.version == 6 and net.prefixlen >= 32:
-                return str(net)
-    except Exception:
-        pass
-    return None
 
 
 v4 = set()

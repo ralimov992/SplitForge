@@ -118,6 +118,7 @@ Each service lives in `services/<name>/` with these files:
 - Prefer `cidr_io.write_service_lists` / `resolve_host` from the repo root helper.
 - Output is plain text lists: one CIDR per line, no JSON; IPv4 and IPv6 stay in separate files
 - Must NOT overwrite a list file with empty content: write `<name>.txt` only when IPv4 ranges were collected; write `<name>.v6.txt` only when IPv6 ranges were collected. If neither family produced ranges, print an error to stderr and exit non-zero
+- Must NOT treat a partial source failure as success: `write_service_lists` refuses to overwrite when a non-empty new list is below `MIN_LIST_RATIO` of the existing file (exit non-zero, keep the previous file). Prefer shared `covering_prefix` / `resolve_host` so RIPEstat and DNS failures warn on stderr; fallback branches must also warn on stderr before relying on embedded ranges
 - DNS resolution: query both `A` and `AAAA`; try `dig @8.8.8.8` first, fall back to the system resolver (public DNS UDP is blocked on some networks)
 - Exit code 0 on success, non-zero on failure
 - No interactive input (`input()` is forbidden)
