@@ -19,7 +19,8 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host, covering_prefix
 
-# From GitLab.com settings docs (stable GitLab-owned / documented endpoints)
+# From GitLab.com settings docs (stable GitLab-owned / documented endpoints).
+# Docs HTML is not scraped — last verified against docs.gitlab.com/user/gitlab_com/ 2026-12-04.
 KNOWN = [
     "34.74.90.64/28",
     "34.74.226.0/24",

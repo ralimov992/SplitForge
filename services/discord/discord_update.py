@@ -22,6 +22,7 @@ from cidr_io import write_service_lists, add_network, add_address, resolve_host
 OFFICIAL_URL = "https://cdn.discordapp.com/ipranges/discord.json"
 
 # Cloudflare anycast used by Discord client / gateway / CDN hostnames
+# (not in the egress JSON; verified still needed 2026-12-04)
 KNOWN_CLIENT = [
     "162.159.128.0/17",
 ]
@@ -62,17 +63,18 @@ try:
     )
     data = json.loads(urllib.request.urlopen(req, timeout=20).read())
     for p in data.get("prefixes", []):
-        cidr = p.get("ipv4Prefix")
-        if not cidr:
-            continue
-        try:
-            net = ipaddress.ip_network(cidr, strict=False)
-            if net.version == 4:
-                v4.add(str(net))
-            else:
-                v6.add(str(net))
-        except ValueError:
-            pass
+        for key in ("ipv4Prefix", "ipv6Prefix"):
+            cidr = p.get(key)
+            if not cidr:
+                continue
+            try:
+                net = ipaddress.ip_network(cidr, strict=False)
+                if net.version == 4:
+                    v4.add(str(net))
+                else:
+                    v6.add(str(net))
+            except ValueError:
+                pass
 except Exception as e:
     print(f"Warning: official Discord feed failed: {e}", file=sys.stderr)
 

@@ -11,6 +11,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network
 
+# Download page → ServiceTags_Public_*.json (verified working 2026-12-04, #45/#46).
 DETAILS_URL = "https://www.microsoft.com/en-us/download/details.aspx?id=56519"
 JSON_URL_RE = re.compile(
     r'https://download\.microsoft\.com/download/[^"\\\s]+ServiceTags_Public[^"\\\s]*\.json',
