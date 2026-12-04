@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Обновляет twitch.txt — Twitch IP ranges (DNS + covering ≤ /20).
+"""Update twitch.txt — Twitch IP ranges (DNS + covering ≤ /20).
 
-2026-12-04 audit: removed Fastly /16–/17, AWS /16, and CloudFront /16 static
-dumps (foreign CDN wider than /20). Twitch has no small dedicated ASN; resolve
-HOSTS and take RIPEstat covering prefixes capped at /20.
+2026-12-04 (#48): removed Fastly /16–/17, AWS /16, and CloudFront /16 static
+dumps (foreign CDN wider than /20).
+
+2026-12-04 (#47): AS46489 (TWITCH - Twitch Interactive Inc.) still exists in
+ARIN/RIPEstat, but announced-prefixes is empty (0 routes). Historical Twitch
+space is reassigned under Amazon; live UI/API/video edges resolve to Fastly or
+CloudFront. Do not BGP-dump AS46489 until RIPEstat shows announcements again.
 """
-import json, urllib.request, ipaddress, os, sys, subprocess
+import os, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "twitch.txt")
@@ -22,6 +26,7 @@ HOSTS = [
     "irc.chat.twitch.tv",
     "pubsub-edge.twitch.tv",
     "api.twitch.tv",
+    "gql.twitch.tv",
     "static.twitchcdn.net",
     "usher.ttvnw.net",
     "ext-twitch.tv",
