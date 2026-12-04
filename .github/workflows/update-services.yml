@@ -50,6 +50,9 @@ jobs:
           rm -f "$fail_file"
           unset SPLITFORGE_UPDATE_FAIL_FILE
           if [ ${#failed[@]} -gt 0 ]; then
+            # Real shrinks are refused by the #49 guard and fail the script,
+            # so hand failed services to the shrink detector (#52).
+            printf '%s\n' "${failed[@]}" > /tmp/splitforge-failed.txt
             echo "Failed update scripts: ${failed[*]}"
             exit 1
           fi
@@ -82,6 +85,7 @@ jobs:
 
           SERVICES=$(python3 tools/detect_list_shrink.py \
             --base "${GITHUB_SHA}" \
+            --failed-file /tmp/splitforge-failed.txt \
             --details \
             "${body_args[@]+"${body_args[@]}"}")
           echo "services=${SERVICES}" >> "$GITHUB_OUTPUT"
