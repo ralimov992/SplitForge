@@ -12,7 +12,8 @@ if _ROOT not in sys.path:
 from cidr_io import write_service_lists, add_address, resolve_host
 
 CIDR_URL = "https://core.telegram.org/resources/cidr.txt"
-ASNS = ["AS62041", "AS59930", "AS44907"]
+# AS211157 added 2026-12-04 (Telegram-AS, same org; covers 91.105.192.0/23 + 185.76.151.0/24)
+ASNS = ["AS62041", "AS59930", "AS44907", "AS211157"]
 HOSTS = ["web.telegram.org", "webk.telegram.org", "webz.telegram.org"]
 
 # Snapshot of core.telegram.org/resources/cidr.txt (verified 2026-12-04).

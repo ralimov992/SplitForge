@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Обновляет instagram.txt — Instagram/Meta IP ranges"""
+"""Обновляет instagram.txt — Instagram/Meta IP ranges.
+
+KNOWN cleaned 2026-12-04 (same Meta seed as facebook): removed non-Meta CIDRs.
+"""
 import json, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -11,18 +14,15 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-# Meta/Instagram собственные диапазоны (общие с Facebook)
+# Meta / Facebook (AS32934, AS54115) — verified RIPEstat 2026-12-04
 KNOWN_RANGES = [
-    "31.13.24.0/21", "31.13.64.0/18", "31.13.64.0/19",
-    "66.220.144.0/20", "66.112.176.0/20", "66.96.224.0/19",
-    "69.63.176.0/20", "69.171.224.0/19", "69.30.0.0/18",
-    "69.162.128.0/18", "69.195.160.0/19", "69.197.128.0/18",
-    "69.50.192.0/19", "69.48.216.0/21",
-    "69.192.0.0/17", "69.192.0.0/16",
+    "31.13.24.0/21", "31.13.64.0/18",
+    "57.144.0.0/16",
+    "66.220.144.0/20",
+    "69.63.176.0/20", "69.171.224.0/19",
     "103.4.96.0/22", "157.240.0.0/16", "173.252.64.0/18",
-    "173.252.192.0/18", "179.60.192.0/22", "179.60.196.0/22",
-    "185.60.216.0/22", "185.188.28.0/22", "199.201.64.0/22",
-    "204.15.20.0/22",
+    "179.60.192.0/22", "185.60.216.0/22",
+    "199.201.64.0/22", "204.15.20.0/22",
 ]
 
 DNS_HOSTS = [

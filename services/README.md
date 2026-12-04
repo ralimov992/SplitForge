@@ -27,21 +27,60 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 ### Уровень 2. BGP-анонсы ASN
 
-Провайдер владеет своей автономной системой, но не публикует JSON — смотрим анонсируемые префиксы через RIPEstat:
+Провайдер владеет своей автономной системой, но не публикует JSON — смотрим анонсируемые префиксы через RIPEstat (`announced-prefixes`). Сверка владельцев: 2026-12-04 (#48).
 
-| Сервис | ASN | Источник |
-|--------|-----|----------|
-| Hetzner | AS24940 | `stat.ripe.net/data/announced-prefixes` |
-| DigitalOcean | AS14061 | то же |
-| Claude/Anthropic | AS399358 | BGP подтверждает inbound `160.79.104.0/23`; полный список — официальные docs (см. Уровень 1) |
-| Netflix | AS2906, AS11403, AS40027 | RIPEstat (стриминг-сеть + Open Connect Appliances) |
-| Steam/Valve | AS32590 | RIPEstat (игровые серверы и загрузки) |
-| Zoom | AS30103 | RIPEstat (собственная сеть Zoom) |
-| Wikipedia/Wikimedia | AS14907 | RIPEstat (собственная инфраструктура Wikimedia) |
-| PSB | AS42231, AS42554, AS42758 | Собственные ASN; короткий список = анонсы банка |
-| Raiffeisen RU | AS31174 | Собственный ASN (3 префикса) — короткий список ожидаем |
-| SFR / ПФР | AS34851, AS199922 | Собственные ASN; размер списка = анонсы ASN (+ covering SSO при необходимости) |
-| MAX | AS47764 (выделенный префикс) | Известный `155.212.192.0/20` + DNS max.ru/oneme.ru. Полный VK ASN — сервис `vk`, сюда не включаем. |
+| Сервис | ASN | Источник / заметка |
+|--------|-----|-------------------|
+| Hetzner | AS24940, AS213230 | Hetzner Online (+ Cloud2) |
+| DigitalOcean | AS14061, AS393406, AS46652 | DO + ServerStack |
+| Claude/Anthropic | AS399358 | BGP подтверждает inbound `160.79.104.0/23`; полный список — docs (Уровень 1) |
+| Netflix | AS2906, AS40027, AS55095 | Streaming + NFLXCORP; **не** AS11403 (NYI) |
+| Steam/Valve | AS32590 | Игровые серверы и загрузки |
+| Zoom | AS30103 | Собственная сеть Zoom |
+| Wikipedia/Wikimedia | AS14907 | Инфраструктура Wikimedia |
+| Telegram | AS62041, AS59930, AS44907, AS211157 | + официальный cidr.txt (Уровень 1) |
+| YouTube | AS36040 | + статические Google CDN (гибрид) |
+| X.com / Twitter | AS13414 | + DNS covering ≤ /20 (без dump Cloudflare) |
+| LinkedIn | AS14413 | + DNS covering ≤ /20 |
+| Dropbox | AS19679 | + seed `162.125.0.0/16` |
+| Yandex | AS13238 | |
+| VK | AS47764, AS47541, AS47542, AS28709 | |
+| MAX | AS47764 (выделенный префикс) | `155.212.192.0/20` + DNS; полный VK — сервис `vk` |
+| Alfa-Bank | AS15632 | |
+| Avito | AS201012 | |
+| Beeline | AS16345, AS29125, AS57363 | AS57363 = CDNvideo affiliate (не SOVAM AS3216) |
+| CDEK | AS42524, AS202250, AS210787, AS212211, AS212214 | |
+| Citilink | AS206904 | |
+| 2GIS | AS197482 | |
+| DNS Shop | AS57898 | |
+| Gazprombank | AS35022, AS48033, AS51536 | |
+| Gosuslugi | AS196747 | Electronic-government / Rostelecom |
+| HH | AS47724, AS59601 | |
+| IVI | AS57629 | |
+| Lamoda | AS57906 | + covering edge; не ServicePipe |
+| Lenta | AS49012, AS201394 | |
+| Magnit | AS57319 | Tander (юрлицо Magnit) |
+| MegaFon | AS31133, AS25159 | |
+| MTS | AS60490 | Только MTS-CLOUD; не backbone AS8359 |
+| M.Video | AS52047 | + covering; не Storm Networks |
+| NSPK / Мир | AS21292, AS50339, AS41187 | |
+| Okko | AS211609 | |
+| Ozon | AS44386 | |
+| Почта России | AS49002 | |
+| PSB | AS42231, AS42554, AS42758, AS43095 | |
+| Raiffeisen RU | AS31174 | Короткий список ожидаем |
+| Rosbank | AS12686 | Сейчас holder TBANK (общий ASN с T-Bank) |
+| Rostelecom | AS8342, AS34879 | RTComm + NGENIX/CCT CDN; не AS12389 last-mile |
+| Rutube | AS207353 | Ruform (владелец Rutube) |
+| Sber | AS35237, AS33844, AS43396, AS44408, AS45000, AS47457, AS48826, AS58112, AS60122, AS205161 | |
+| SFR / СФР | AS34851, AS199922 | |
+| Sovcombank | AS197258, AS209973, AS51136, AS199463, AS34155, AS34336, AS43600, AS44165, AS49241 | |
+| T-Bank | AS43399, AS12686, AS28712 | |
+| Tele2 | AS12958, AS15378, AS34287, AS41330, AS41592, AS42437, AS48092, AS48190 | T2 Mobile |
+| Vkusvill | AS213506 | |
+| VTB | AS24823, AS41551, AS60702, AS41226, AS41430, AS34662, AS45003, AS51418, AS216062 | |
+| Wildberries | AS57073, AS49053, AS201512, AS213105, AS201513, AS211517, AS215070 | |
+| X5 | AS44704, AS198027 | |
 
 ### Уровень 3. DNS-резолвинг
 
@@ -75,18 +114,18 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 ### Гибридный подход
 
-Статические известные CIDR + DNS как дополнение. DNS-адрес добавляется `/32` только если **не попадает** в известный диапазон:
+Статические известные CIDR + DNS как дополнение. DNS-адрес добавляется `/32` (или covering ≤ `/20`) только если **не попадает** в известный диапазон. Сверка статики: 2026-12-04 (#48).
 
-| Сервис | Статика |
-|--------|---------|
-| YouTube | ~20 Google/YouTube CIDR |
-| Facebook, Instagram, WhatsApp | Meta CIDR (общая инфраструктура) |
-| X.com | Twitter/X CIDR + Cloudflare CDN |
-| Twitch | Fastly + AWS + CloudFront |
-| LinkedIn | GCP + Fastly + Cloudflare |
-| Dropbox | Известные Dropbox CIDR |
+| Сервис | Статика / BGP |
+|--------|---------------|
+| YouTube | Google AS15169 CIDR (очищены чужие) + BGP AS36040 + DNS |
+| Facebook, Instagram, WhatsApp | Meta AS32934/AS54115 CIDR only (очищены чужие) + DNS |
+| X.com | BGP AS13414 + Twitter seeds; CF только через DNS covering ≤ `/20` |
+| Twitch | DNS + covering ≤ `/20` (без dump Fastly/CloudFront/AWS `/16`) |
+| LinkedIn | BGP AS14413 + DNS covering ≤ `/20` |
+| Dropbox | BGP AS19679 + `162.125.0.0/16` (убран чужой `136.22.128.0/19`) |
 | GitHub | meta.json + DNS-хосты Copilot (живут в Azure) |
-| Netflix | BGP AS2906/AS11403/AS40027 + DNS (api на AWS) |
+| Netflix | BGP AS2906/AS40027/AS55095 + DNS (api на AWS) |
 | Steam | BGP AS32590 + DNS магазина (Akamai) |
 | Zoom | BGP AS30103 + DNS (совпадает с BGP) |
 | MAX | `155.212.192.0/20` (выделенный блок VK) + DNS max.ru / oneme.ru |
@@ -113,6 +152,9 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
 | Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list. |
 | Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering-префиксы; Aliyun `/17–/18` parents отбрасываются. |
+| X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20`. |
+| Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20`. |
+| LinkedIn | Cloudflare + Fastly (+ own AS14413) | CDN dump убран (#48); BGP LinkedIn + covering. |
 
 ## Контракт update-скриптов
 
