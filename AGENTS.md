@@ -68,13 +68,16 @@ splitforge/
 │   └── index.html          # Frontend (single file, zero dependencies)
 ├── services/
 │   ├── youtube/
-│   │   ├── youtube.txt      # Current CIDR data
+│   │   ├── youtube.txt      # Current IPv4 CIDR data
+│   │   ├── youtube.v6.txt   # Optional IPv6 CIDR data
 │   │   └── youtube_update.py
 │   ├── aws/
 │   │   ├── aws.txt
+│   │   ├── aws.v6.txt
 │   │   └── aws_update.py
 │   └── ...                 # One folder per service
-├── validators.py           # CIDR validation (bogon, RFC1918, CGNAT, multicast)
+├── cidr_io.py              # Shared helpers for dual-stack update scripts
+├── validators.py           # CIDR validation (bogon, RFC1918, CGNAT, multicast, IPv6 reserved, RUNET)
 └── formatters.py           # Output format converters
 ```
 
@@ -82,39 +85,43 @@ splitforge/
 
 | Method | Path | Purpose |
 |--------|------|---------|
-| `GET` | `/api/services` | List available services with CIDR counts |
+| `GET` | `/api/services` | List available services with IPv4 (`count`) and IPv6 (`count_v6`) CIDR counts |
 | `POST` | `/api/generate` | Generate and download a file for selected services and format |
 
-`/api/generate` reads pre-computed `.txt` files and compiles them to the chosen format. No scripts are executed at generation time — data is updated daily by GitHub Actions.
+`/api/generate` body: `{ "services": [...], "format": "...", "ipv6": false }`. When `ipv6` is true, pre-computed `<name>.v6.txt` ranges are merged with IPv4. No scripts are executed at generation time — data is updated daily by GitHub Actions.
 
 ## Services Convention
 
-Each service lives in `services/<name>/` with exactly two files:
+Each service lives in `services/<name>/` with these files:
 
 | File | Purpose |
 |------|---------|
-| `<name>.txt` | Current CIDR data, one CIDR per line |
-| `<name>_update.py` | Update script that refreshes the txt list |
+| `<name>.txt` | Current IPv4 CIDR data, one CIDR per line |
+| `<name>.v6.txt` | Optional IPv6 CIDR data, one CIDR per line (omit if the service has no IPv6) |
+| `<name>_update.py` | Update script that refreshes the lists |
 
 **Naming:** folder name, txt filename, and script filename must all match. Use underscores in filenames (`youtube_update.py`, not `youtube-update.py`).
 
-**Amnezia JSON format** (produced only at compile time by `formatters.py`):
+**Why separate `.v6.txt`:** keeps existing IPv4 lists stable, lets the UI opt into IPv6 without changing default downloads, and avoids mixed-version sorting surprises in raw data files. Dual-stack clients otherwise bypass VPN over IPv6.
+
+**Amnezia JSON format** (produced only at compile time by `formatters.py`; IPv4 and IPv6 CIDRs use the same shape):
 ```json
 [
   {"hostname": "142.250.0.0/15", "ip": "", "ips": []},
-  {"hostname": "216.58.208.78/32", "ip": "", "ips": []}
+  {"hostname": "2a00:1450:4001::/48", "ip": "", "ips": []}
 ]
 ```
 
 **Update script contract:**
 - Must be runnable standalone: `python3 youtube_update.py`
-- Must accept an optional path argument: `python3 youtube_update.py /path/to/output.txt` (defaults to sibling `<name>.txt`)
-- Output is a plain text list: one CIDR per line, no JSON
-- Must NOT overwrite the output file with empty content: if zero ranges were collected, print an error to stderr and exit non-zero
-- DNS resolution: try `dig @8.8.8.8` first, fall back to the system resolver (public DNS UDP is blocked on some networks)
+- Must accept an optional path argument for the IPv4 output: `python3 youtube_update.py /path/to/output.txt` (defaults to sibling `<name>.txt`). The IPv6 path is derived as sibling `<name>.v6.txt` (or `<stem>.v6.txt` when a custom `.txt` path is given).
+- Prefer `cidr_io.write_service_lists` / `resolve_host` from the repo root helper.
+- Output is plain text lists: one CIDR per line, no JSON; IPv4 and IPv6 stay in separate files
+- Must NOT overwrite a list file with empty content: write `<name>.txt` only when IPv4 ranges were collected; write `<name>.v6.txt` only when IPv6 ranges were collected. If neither family produced ranges, print an error to stderr and exit non-zero
+- DNS resolution: query both `A` and `AAAA`; try `dig @8.8.8.8` first, fall back to the system resolver (public DNS UDP is blocked on some networks)
 - Exit code 0 on success, non-zero on failure
 - No interactive input (`input()` is forbidden)
-- Print a one-line summary on success: `Updated <path>: <N> IPv4 ranges`
+- Print a one-line summary on success covering what was written, e.g. `Updated <path>: <N> IPv4 ranges; <v6path>: <M> IPv6 ranges`
 
 **AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. The scripts collapse adjacent and overlapping prefixes (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
 
@@ -126,14 +133,15 @@ Services are migrated from the Obsidian vault at `E:\NextCloud\notes.ralimov.spa
 2. Rename hyphens to underscores: `youtube-update.py` → `youtube_update.py`.
 3. Adapt the script to accept `sys.argv[1]` for the output path.
 4. Remove any `input()` calls.
+5. Collect IPv6 where the source provides it (official JSON, RIPEstat, AAAA DNS) and write `<name>.v6.txt`.
 
 ## Output Formats
 
 | Format | Description |
 |--------|-------------|
-| `amnezia` | Amnezia VPN JSON (`[{"hostname": "CIDR", "ip": "", "ips": []}]`) |
-| `mikrotik` | MikroTik firewall address-list script |
-| `text` | One CIDR per line |
+| `amnezia` | Amnezia VPN JSON (`[{"hostname": "CIDR", "ip": "", "ips": []}]`) — IPv4 and IPv6 CIDRs |
+| `mikrotik` | MikroTik script: `/ip firewall address-list` for IPv4 and `/ipv6 firewall address-list` for IPv6 |
+| `text` | One CIDR per line (mixed families when IPv6 is enabled) |
 | `comma` | Comma-separated CIDRs on a single line |
 | `json` | Plain JSON array of CIDR strings |
 
@@ -144,6 +152,8 @@ Services are migrated from the Obsidian vault at `E:\NextCloud\notes.ralimov.spa
 - CGNAT (`100.64.0.0/10`)
 - Loopback, link-local, multicast, reserved
 - TEST-NET ranges
+- IPv6 reserved: `::/128`, `::1/128`, `::ffff:0:0/96`, NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), discard (`100::/64`), documentation (`2001:db8::/32`), ULA (`fc00::/7`), link-local (`fe80::/10`), multicast (`ff00::/8`)
+- Non-blocklisted Russian IPs (Yandex, Mail.ru, VK, Gosuslugi, etc.)
 
 `NON_BLOCKED_RU` is empty by design — no Russian IP filter is active. RU whitelist prefixes (banks, platforms, gov, retail, etc.) must never be added there; they are exclude-from-tunnel networks and must pass `validate_cidr`. Do not wire historical `BLOCKED_RU_CIDRS` into `NON_BLOCKED_RU` without review.
 

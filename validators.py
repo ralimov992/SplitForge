@@ -35,6 +35,7 @@ BLOCKED_RU_CIDRS = [
 NON_BLOCKED_RU = []
 
 RESERVED_RANGES = [
+    # IPv4
     ipaddress.ip_network("10.0.0.0/8"),
     ipaddress.ip_network("172.16.0.0/12"),
     ipaddress.ip_network("192.168.0.0/16"),
@@ -49,6 +50,17 @@ RESERVED_RANGES = [
     ipaddress.ip_network("224.0.0.0/4"),
     ipaddress.ip_network("240.0.0.0/4"),
     ipaddress.ip_network("255.255.255.255/32"),
+    # IPv6
+    ipaddress.ip_network("::/128"),
+    ipaddress.ip_network("::1/128"),
+    ipaddress.ip_network("::ffff:0:0/96"),
+    ipaddress.ip_network("64:ff9b::/96"),
+    ipaddress.ip_network("64:ff9b:1::/48"),
+    ipaddress.ip_network("100::/64"),
+    ipaddress.ip_network("2001:db8::/32"),
+    ipaddress.ip_network("fc00::/7"),
+    ipaddress.ip_network("fe80::/10"),
+    ipaddress.ip_network("ff00::/8"),
 ]
 
 
@@ -59,10 +71,14 @@ def validate_cidr(cidr: str) -> bool:
         return False
 
     for reserved in RESERVED_RANGES:
+        if net.version != reserved.version:
+            continue
         if net.overlaps(reserved):
             return False
 
     for ru_net in NON_BLOCKED_RU:
+        if net.version != ru_net.version:
+            continue
         if net.overlaps(ru_net):
             return False
 
