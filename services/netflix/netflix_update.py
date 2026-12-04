@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Обновляет netflix.txt — Netflix IP ranges (RIPE stat AS2906/AS11403/AS40027 + DNS)"""
+"""Обновляет netflix.txt — Netflix IP ranges (RIPE stat AS2906/AS40027/AS55095 + DNS).
+
+AS11403 (NYI) removed 2026-12-04: holder is NYINTERNET, not Netflix.
+AS55095 (AS-NFLXCORP) added: Netflix Inc corporate ASN.
+"""
 import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -11,7 +15,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-ASNS = ["AS2906", "AS11403", "AS40027"]
+ASNS = ["AS2906", "AS40027", "AS55095"]
 HOSTS = ["www.netflix.com", "api.netflix.com", "app.netflix.com"]
 DNS_SERVERS = ["8.8.8.8", ""]
 
@@ -35,8 +39,8 @@ for asn in ASNS:
                     v6.add(str(net))
             except (ValueError, KeyError):
                 pass
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
 
 covered = list(v4) + list(v6)
 for host in HOSTS:
