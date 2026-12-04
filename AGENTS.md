@@ -117,14 +117,15 @@ Each service lives in `services/<name>/` with these files:
 - Must accept an optional path argument for the IPv4 output: `python3 youtube_update.py /path/to/output.txt` (defaults to sibling `<name>.txt`). The IPv6 path is derived as sibling `<name>.v6.txt` (or `<stem>.v6.txt` when a custom `.txt` path is given).
 - Prefer `cidr_io.write_service_lists` / `resolve_host` from the repo root helper.
 - Output is plain text lists: one CIDR per line, no JSON; IPv4 and IPv6 stay in separate files
-- Must NOT overwrite a list file with empty content: write `<name>.txt` only when IPv4 ranges were collected; write `<name>.v6.txt` only when IPv6 ranges were collected. If neither family produced ranges, print an error to stderr and exit non-zero
-- Must NOT treat a partial source failure as success: `write_service_lists` refuses to overwrite when a non-empty new list is below `MIN_LIST_RATIO` of the existing file (exit non-zero, keep the previous file). Prefer shared `covering_prefix` / `resolve_host` so RIPEstat and DNS failures warn on stderr; fallback branches must also warn on stderr before relying on embedded ranges
+- Must NOT overwrite a list file with empty content for IPv4: write `<name>.txt` only when IPv4 ranges were collected. For IPv6: write `<name>.v6.txt` when IPv6 ranges were collected; if this run wrote IPv4 and collected zero IPv6, `write_service_lists` removes a stale sibling `.v6.txt` so dual-stack clients do not keep outdated IPv6 forever. If neither family produced ranges, print an error to stderr and exit non-zero
+- Must NOT treat a partial source failure as success: `write_service_lists` refuses to overwrite when the collapsed address-space coverage of a non-empty new list is below `MIN_LIST_RATIO` of the existing file (exit non-zero, keep the previous file). Prefer shared `covering_prefix` / `resolve_host` so RIPEstat and DNS failures warn on stderr; fallback branches must also warn on stderr before relying on embedded ranges
+- `write_service_lists` collapses overlapping/adjacent prefixes via `ipaddress.collapse_addresses` before writing (same coverage, fewer lines)
 - DNS resolution: query both `A` and `AAAA`; try `dig @8.8.8.8` first, fall back to the system resolver (public DNS UDP is blocked on some networks)
 - Exit code 0 on success, non-zero on failure
 - No interactive input (`input()` is forbidden)
-- Print a one-line summary on success covering what was written, e.g. `Updated <path>: <N> IPv4 ranges; <v6path>: <M> IPv6 ranges`
+- Print a one-line summary on success covering what was written, e.g. `Updated <path>: <N> IPv4 ranges; <v6path>: <M> IPv6 ranges` (or `removed stale <v6path>` when IPv6 was empty)
 
-**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. The scripts collapse adjacent and overlapping prefixes (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. Overlaps are collapsed in `write_service_lists` (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
 
 ## Source of Services
 

@@ -19,40 +19,80 @@ def v6_path_for(out_path):
     return out_path + ".v6.txt"
 
 
-def _existing_count(path):
+def _parse_networks(cidrs):
+    nets = []
+    for c in cidrs:
+        try:
+            nets.append(ipaddress.ip_network(c, strict=False))
+        except ValueError:
+            continue
+    return nets
+
+
+def _existing_networks(path):
     if not os.path.isfile(path):
-        return 0
-    n = 0
+        return []
+    nets = []
     with open(path) as f:
         for line in f:
-            if line.strip() and not line.lstrip().startswith("#"):
-                n += 1
-    return n
+            s = line.strip()
+            if not s or s.lstrip().startswith("#"):
+                continue
+            try:
+                nets.append(ipaddress.ip_network(s, strict=False))
+            except ValueError:
+                continue
+    return nets
 
 
-def _reject_sharp_shrink(path, new_count, family):
-    old = _existing_count(path)
-    if old <= 0:
+def _coverage(nets):
+    """Address-space size after collapse (nested lines do not inflate the total)."""
+    if not nets:
+        return 0
+    return sum(n.num_addresses for n in ipaddress.collapse_addresses(nets))
+
+
+def _reject_sharp_shrink(path, new_cidrs, family):
+    old_cov = _coverage(_existing_networks(path))
+    if old_cov <= 0:
         return False
-    if new_count >= old * MIN_LIST_RATIO:
+    new_cov = _coverage(_parse_networks(new_cidrs))
+    if new_cov >= old_cov * MIN_LIST_RATIO:
         return False
     print(
         f"Error: {family} list shrank too sharply "
-        f"({new_count} < {old} × {MIN_LIST_RATIO:g}); keeping {path}",
+        f"(coverage {new_cov} < {old_cov} × {MIN_LIST_RATIO:g}); keeping {path}",
         file=sys.stderr,
     )
     return True
 
 
-def write_service_lists(out_v4, v4, out_v6=None, v6=None):
-    """Write IPv4/IPv6 CIDR lists. Skip empty sets so existing files stay intact.
+def _collapse(cidrs):
+    """Collapse overlapping/adjacent prefixes; same coverage, fewer lines."""
+    nets = []
+    for c in cidrs:
+        try:
+            nets.append(ipaddress.ip_network(c, strict=False))
+        except ValueError:
+            continue
+    if not nets:
+        return []
+    return [str(n) for n in ipaddress.collapse_addresses(nets)]
 
-    Refuses to overwrite when a non-empty new list is below MIN_LIST_RATIO of the
-    existing file (exit 1, no write). Returns True if at least one file was written.
-    Prints the AGENTS summary line. Exits non-zero when nothing was collected.
+
+def write_service_lists(out_v4, v4, out_v6=None, v6=None):
+    """Write IPv4/IPv6 CIDR lists after collapsing overlaps.
+
+    Empty IPv4 keeps the existing IPv4 file. Empty IPv6 removes a stale
+    ``.v6.txt`` when IPv4 was written this run (otherwise dual-stack clients
+    keep bypassing via outdated IPv6 forever — #50). Refuses to overwrite when
+    a non-empty new list's collapsed coverage is below MIN_LIST_RATIO of the
+    existing file (exit 1, no write). Returns True if at least one file was
+    written or a stale v6 was removed. Prints the AGENTS summary line. Exits
+    non-zero when nothing was collected.
     """
-    v4 = set(v4 or [])
-    v6 = set(v6 or [])
+    v4 = _collapse(v4 or [])
+    v6 = _collapse(v6 or [])
     if out_v6 is None:
         out_v6 = v6_path_for(out_v4)
 
@@ -60,24 +100,30 @@ def write_service_lists(out_v4, v4, out_v6=None, v6=None):
         print("Error: no ranges collected, keeping existing data", file=sys.stderr)
         sys.exit(1)
 
-    if v4 and _reject_sharp_shrink(out_v4, len(v4), "IPv4"):
+    if v4 and _reject_sharp_shrink(out_v4, v4, "IPv4"):
         sys.exit(1)
-    if v6 and _reject_sharp_shrink(out_v6, len(v6), "IPv6"):
+    if v6 and _reject_sharp_shrink(out_v6, v6, "IPv6"):
         sys.exit(1)
 
     parts = []
+    wrote_v4 = False
     if v4:
         with open(out_v4, "w") as f:
             f.write(
                 "\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n"
             )
         parts.append(f"{out_v4}: {len(v4)} IPv4 ranges")
+        wrote_v4 = True
     if v6:
         with open(out_v6, "w") as f:
             f.write(
                 "\n".join(sorted(v6, key=lambda x: ipaddress.ip_network(x))) + "\n"
             )
         parts.append(f"{out_v6}: {len(v6)} IPv6 ranges")
+    elif wrote_v4 and os.path.isfile(out_v6):
+        # Successful dual-stack run with no IPv6 this time — drop stale file.
+        os.remove(out_v6)
+        parts.append(f"removed stale {out_v6}")
 
     print("Updated " + "; ".join(parts))
     return True
