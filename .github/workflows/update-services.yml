@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  actions: write
+  issues: read
 
 jobs:
   update:
@@ -22,6 +24,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y dnsutils
 
       - name: Run update scripts
+        id: update
         run: |
           # Cap parallelism to reduce RIPEstat / DNS stampedes (#49). Keep
           # collecting failures and exit 1 so the job still fails closed (#21).
@@ -51,6 +54,43 @@ jobs:
             exit 1
           fi
 
+      # Compare working-tree lists to the pre-run commit (#52). Must run
+      # before the commit step so HEAD is still the baseline.
+      - name: Detect sharp list shrink
+        id: shrink
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          body_args=()
+          mkdir -p /tmp/splitforge-shrink
+          # Open monthly / dispatch audit issues that already list priority services.
+          while IFS= read -r num; do
+            [ -z "$num" ] && continue
+            body_file="/tmp/splitforge-shrink/issue-${num}.md"
+            gh issue view "$num" --json body -q .body > "$body_file"
+            body_args+=(--issue-body-file "$body_file")
+          done < <(
+            gh issue list \
+              --state open \
+              --label P2 \
+              --search 'in:title "Аудит источников"' \
+              --json number,title \
+              --jq '.[] | select(.title | startswith("Аудит источников")) | .number'
+          )
+
+          SERVICES=$(python3 tools/detect_list_shrink.py \
+            --base "${GITHUB_SHA}" \
+            --details \
+            "${body_args[@]+"${body_args[@]}"}")
+          echo "services=${SERVICES}" >> "$GITHUB_OUTPUT"
+          if [ -z "$SERVICES" ]; then
+            echo "No uncovered sharp shrink; audit not requested."
+          else
+            echo "Sharp shrink for: ${SERVICES}"
+          fi
+
       - name: Commit and push if changed
         if: always()
         run: |
@@ -58,3 +98,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add services/*/*.txt services/*/*.v6.txt
           git diff --staged --quiet || (git commit -m "chore: update service data [skip ci]" && git push)
+
+      - name: Trigger source audit on shrink
+        if: always() && steps.shrink.outputs.services != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SERVICES: ${{ steps.shrink.outputs.services }}
+        run: |
+          set -euo pipefail
+          echo "Dispatching audit-sources.yml for: ${SERVICES}"
+          gh workflow run audit-sources.yml \
+            -f "services=${SERVICES}"
+          echo "Dispatched."
