@@ -98,7 +98,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Grok | Cloudflare + Cursor backends | `x.ai`/`grok.com`/`api.x.ai` + Cursor HOSTS (`cursor_update.py`). AS400297 есть (`31.207.0.0/24`), но клиент за CF — BGP не дампим. Deep Cursor short-list → #43. |
 | OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
 | Mistral | Cloudflare | DNS covering (`mistral.ai`, `api`/`chat`/`codestral`). AS212949/AS209952 = HQ/compute, не клиентский CF-путь; crawler IPs = egress. |
-| Z.ai | Alibaba Cloud | DNS z.ai/bigmodel + covering `/20+`. Полный Aliyun ASN не берём. Short-list → #43. |
+| Z.ai | Alibaba Cloud / Taobao CDN | DNS z.ai/bigmodel (api/chat/image/zcode/zchat/docs + cdn/static) + covering ≤ `/20`. Своего ASN/IP-фида нет; Aliyun parents `/17–/18` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-z-ai.md`. Полный Aliyun/Taobao ASN не берём. |
 | MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
 | Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
 | Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. |
@@ -159,7 +159,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Perplexity | Cloudflare | UI/API за Cloudflare; covering-префиксы точечных edge, не весь CF. |
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
 | Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list (см. `fastly`). |
-| Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering-префиксы; Aliyun `/17–/18` parents отбрасываются. |
+| Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering ≤ `/20` + `/32` ALB/GA; Aliyun `/17–/18` parents отбрасываются. Короткий список ожидаем (#43 / `docs/audit/43-z-ai.md`). |
 | X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20`. |
 | Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20`. AS46489 зарегистрирован, но RIPEstat `announced-prefixes` = 0 (#47). |
 | LinkedIn | Cloudflare + Fastly (+ own AS14413) | CDN dump убран (#48); BGP LinkedIn + covering. |
