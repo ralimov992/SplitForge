@@ -16,14 +16,14 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 | Сервис | Источник |
 |--------|----------|
-| AWS | `ip-ranges.amazonaws.com/ip-ranges.json` |
-| GCP | `gstatic.com/ipranges/cloud.json` |
-| Cloudflare | `cloudflare.com/ips-v4` + `ips-v6` |
-| GitHub | `api.github.com/meta` |
-| Discord | `cdn.discordapp.com/ipranges/discord.json` (egress; клиентский UI — Cloudflare, см. ограничения) |
-| Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
-| Azure | Microsoft Service Tags (fallback: известные CIDR) |
-| Claude / Anthropic | `platform.claude.com/docs/en/api/ip-addresses` (inbound + outbound IPv4) |
+| AWS | `ip-ranges.amazonaws.com/ip-ranges.json` (`prefixes` / `ipv6_prefixes`; скрипт качает фид) |
+| GCP | `www.gstatic.com/ipranges/cloud.json` (`ipv4Prefix` / `ipv6Prefix`; скрипт качает фид) |
+| Cloudflare | `www.cloudflare.com/ips-v4` + `ips-v6` (plain text; fallback = снимок фида 2026-12-04) |
+| GitHub | `api.github.com/meta` (ключи `api`/`web`/`git`/`hooks`/`pages`/`importer`/`github_enterprise_importer` + DNS Copilot; не весь meta) |
+| Discord | `cdn.discordapp.com/ipranges/discord.json` (egress `ipv4Prefix`/`ipv6Prefix`) + Cloudflare client `162.159.128.0/17` + DNS (см. ограничения) |
+| Telegram | `core.telegram.org/resources/cidr.txt` + RIPEstat AS62041/AS59930/AS44907 + встроенный FALLBACK (= снимок cidr.txt 2026-12-04; домен из РФ может быть недоступен) |
+| Azure | Microsoft Service Tags Public JSON через download details `id=56519` (#45); fallback — conservative MSFT ARIN |
+| Claude / Anthropic | Docs `platform.claude.com/docs/en/api/ip-addresses` → захардкоженный `KNOWN` (inbound IPv4+IPv6 + outbound IPv4, verified 2026-12-04) + DNS; HTML docs не парсятся |
 
 ### Уровень 2. BGP-анонсы ASN
 

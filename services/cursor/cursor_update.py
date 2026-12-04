@@ -3,6 +3,8 @@
 
 Source domains from Cursor network allowlisting docs and enterprise feedback:
 https://cursor.com/docs/enterprise/network-configuration
+Docs publish domain patterns, not a CIDR JSON — HOSTS is a DNS allowlist
+(verified against docs 2026-12-04). Broader host coverage → issue #43.
 
 Wildcards *.api5.cursor.sh and *.authentication.cursor.sh are expanded to the
 documented host list (agent/agentn + regional variants; prod.authentication).
@@ -22,6 +24,7 @@ if _ROOT not in sys.path:
 from cidr_io import write_service_lists, add_address, resolve_host
 
 # Exact hosts from the user request + documented wildcard expansions.
+# Docs also list api5/gcpp/authenticate/authentication/accounts.* — deferred to #43.
 HOSTS = [
     # Core API / CDN
     "api2.cursor.sh",
