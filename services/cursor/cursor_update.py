@@ -7,13 +7,14 @@ https://cursor.com/docs/enterprise/network-configuration
 Wildcards *.api5.cursor.sh and *.authentication.cursor.sh are expanded to the
 documented host list (agent/agentn + regional variants; prod.authentication).
 No wholesale Cloudflare/AWS dump.
+
+HOSTS is imported by grok_update.py so the Grok checkbox also covers Cursor.
 """
 import os
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "cursor.txt")
-OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
@@ -43,14 +44,20 @@ HOSTS = [
 ]
 
 
-v4 = set()
-v6 = set()
-for host in HOSTS:
-    for addr in resolve_host(host):
-        add_address(v4, v6, addr)
+def main(out=None):
+    out = out or (sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT)
+    v4 = set()
+    v6 = set()
+    for host in HOSTS:
+        for addr in resolve_host(host):
+            add_address(v4, v6, addr)
 
-if not v4 and not v6:
-    print("Error: no ranges collected, keeping existing data", file=sys.stderr)
-    sys.exit(1)
+    if not v4 and not v6:
+        print("Error: no ranges collected, keeping existing data", file=sys.stderr)
+        sys.exit(1)
 
-write_service_lists(OUT, v4, v6=v6)
+    write_service_lists(out, v4, v6=v6)
+
+
+if __name__ == "__main__":
+    main()
