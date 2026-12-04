@@ -175,6 +175,13 @@ def parse_args(argv):
         "Services already listed as priority there are omitted.",
     )
     p.add_argument(
+        "--failed-file",
+        default=None,
+        help="File with service names whose update script failed (one per "
+        "line). They count as shrunk: the #49 guard refuses to write a sharply "
+        "smaller list, so a real shrink shows up as a failed script.",
+    )
+    p.add_argument(
         "--details",
         action="store_true",
         help="Print per-service reasons on stderr",
@@ -185,6 +192,16 @@ def parse_args(argv):
 def main(argv=None):
     args = parse_args(argv if argv is not None else sys.argv[1:])
     services, details = detect_shrunk_services(base=args.base)
+    if args.failed_file and os.path.isfile(args.failed_file):
+        with open(args.failed_file, encoding="utf-8") as f:
+            for line in f:
+                name = line.strip()
+                if not name:
+                    continue
+                details.setdefault(name, []).append("update script failed")
+                if name not in services:
+                    services.append(name)
+        services = sorted(services)
     if args.details:
         for svc in services:
             for reason in details.get(svc, []):
