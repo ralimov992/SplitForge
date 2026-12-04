@@ -45,31 +45,54 @@ def _existing_networks(path):
     return nets
 
 
-def _coverage(nets):
-    """Address-space size after collapse (nested lines do not inflate the total)."""
-    if not nets:
-        return 0
-    return sum(n.num_addresses for n in ipaddress.collapse_addresses(nets))
-
-
 def _reject_sharp_shrink(path, new_cidrs, family):
-    """Refuse when either collapsed line count or covered address space drops
-    below MIN_LIST_RATIO. Line count catches lost DNS /32s next to big static
-    prefixes; coverage catches a few wide prefixes replaced by narrow ones.
-    Both are compared after collapse, so collapsing alone never trips it."""
-    old_nets = _existing_networks(path)
+    """Refuse when the new list is sharply smaller than the old one.
+
+    Two dimensions, both after collapse: number of networks and address
+    space. Each trips only if it fell below MIN_LIST_RATIO *and* more than
+    1 - MIN_LIST_RATIO of the old list is no longer covered. So collapsing,
+    merging /32s into a covering prefix and DNS rotation pass, while lost
+    DNS /32s next to big static prefixes or a wide prefix replaced by a
+    narrow one are refused."""
+    old_nets = list(ipaddress.collapse_addresses(_existing_networks(path)))
     if not old_nets:
         return False
-    old_lines = len(list(ipaddress.collapse_addresses(old_nets)))
-    new_nets = _parse_networks(new_cidrs)
-    new_lines = len(list(ipaddress.collapse_addresses(new_nets))) if new_nets else 0
-    old_cov = _coverage(old_nets)
-    new_cov = _coverage(new_nets)
-    if new_lines >= old_lines * MIN_LIST_RATIO and new_cov >= old_cov * MIN_LIST_RATIO:
+    new_nets = list(ipaddress.collapse_addresses(_parse_networks(new_cidrs)))
+    lost_lines = 0
+    lost_cov = 0
+    for o in old_nets:
+        if any(o.subnet_of(n) for n in new_nets if n.version == o.version):
+            continue
+        lost_lines += 1
+        remaining = [o]
+        for n in new_nets:
+            if n.version != o.version:
+                continue
+            nxt = []
+            for r in remaining:
+                if r.overlaps(n):
+                    if n.subnet_of(r):
+                        nxt.extend(r.address_exclude(n))
+                else:
+                    nxt.append(r)
+            remaining = nxt
+        lost_cov += sum(r.num_addresses for r in remaining)
+    old_cov = sum(o.num_addresses for o in old_nets)
+    new_cov = sum(n.num_addresses for n in new_nets)
+    max_loss = 1 - MIN_LIST_RATIO
+    # A dimension trips only when it both shrank and lost old networks:
+    # DNS rotation (same size, new IPs) and consolidation (fewer lines,
+    # nothing lost) both pass.
+    lines_bad = (len(new_nets) < len(old_nets) * MIN_LIST_RATIO
+                 and lost_lines > len(old_nets) * max_loss)
+    cov_bad = (new_cov < old_cov * MIN_LIST_RATIO
+               and lost_cov > old_cov * max_loss)
+    if not lines_bad and not cov_bad:
         return False
     print(
         f"Error: {family} list shrank too sharply "
-        f"(lines {new_lines}/{old_lines}, coverage {new_cov}/{old_cov}, "
+        f"(networks {len(new_nets)}/{len(old_nets)}, lost {lost_lines}; "
+        f"addresses {new_cov}/{old_cov}, lost {lost_cov}; "
         f"min ratio {MIN_LIST_RATIO:g}); keeping {path}",
         file=sys.stderr,
     )
