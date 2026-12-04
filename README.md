@@ -39,7 +39,8 @@ UI splits services into **Blacklist** (through VPN) and **Whitelist** (exclude f
 
 | Category | Services |
 |----------|----------|
-| Cloud | AWS, Google, Azure, Cloudflare, DigitalOcean, Hetzner |
+| Cloud | AWS, Google, Azure, DigitalOcean, Hetzner |
+| CDN | Cloudflare, CloudFront, Fastly, Akamai, BunnyCDN (opt-in; large shared nets) |
 | AI | OpenAI, Claude, Grok, OpenRouter, Exa, Z.ai, MiniMax, Qwen, Kimi, Mistral, DeepSeek, Perplexity, Gemini, GitHub Copilot, Hugging Face |
 | Social | YouTube, Facebook, WhatsApp, Telegram, X.com, Instagram, LinkedIn, Twitch, Discord, Reddit |
 | Streaming | Netflix, Spotify |
