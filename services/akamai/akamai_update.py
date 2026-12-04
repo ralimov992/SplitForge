@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Update akamai.txt / akamai.v6.txt from Akamai Origin IP ACL CIDR lists.
+"""Update akamai.txt / akamai.v6.txt — Akamai CDN edge ranges.
 
-Official published supernets (property-manager pdfs). If the feed fails,
-fall back to RIPEstat announced-prefixes for core Akamai CDN ASNs
-(AS20940, AS16625) after as-overview confirmation.
+Primary: RIPEstat announced-prefixes for core Akamai CDN ASNs (AS20940,
+AS16625) after as-overview confirmation. These carry client-facing edges.
+Also merged: Akamai Origin IP ACL CIDR lists (property-manager pdfs). That
+list is the address space edges use to reach origins (egress), so on its
+own it is not enough for split tunneling.
 """
 import json
 import os
@@ -65,19 +67,20 @@ try:
 except Exception as e:
     print(f"Warning: Akamai IPv6 Origin IP ACL feed failed: {e}", file=sys.stderr)
 
-if not v4_ok or not v6_ok:
-    print(
-        "Warning: Akamai official CIDR feed incomplete, falling back to RIPEstat ASN BGP",
-        file=sys.stderr,
-    )
-    for asn in ASNS:
-        try:
-            holder = ripe_asn_ok(asn)
-            print(f"Info: {asn} holder confirmed: {holder}", file=sys.stderr)
-            for prefix in ripe_prefixes(asn):
-                add_network(v4, v6, prefix)
-        except Exception as e:
-            print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
+asn_ok = False
+for asn in ASNS:
+    try:
+        holder = ripe_asn_ok(asn)
+        print(f"Info: {asn} holder confirmed: {holder}", file=sys.stderr)
+        for prefix in ripe_prefixes(asn):
+            if add_network(v4, v6, prefix):
+                asn_ok = True
+    except Exception as e:
+        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
+
+if not asn_ok:
+    print("Error: Akamai ASN prefixes unavailable, keeping existing data", file=sys.stderr)
+    sys.exit(1)
 
 if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
