@@ -45,8 +45,8 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Wikipedia/Wikimedia | AS14907 | Инфраструктура Wikimedia |
 | Telegram | AS62041, AS59930, AS44907, AS211157 | + официальный cidr.txt (Уровень 1) |
 | YouTube | AS36040 | + статические Google CDN (гибрид) |
-| X.com / Twitter | AS13414 | + DNS covering ≤ /20 (без dump Cloudflare) |
-| LinkedIn | AS14413 | + DNS covering ≤ /20 |
+| X.com / Twitter | AS13414 | + DNS covering ≤ /20 (IPv6 ≤ /48; без dump Cloudflare) |
+| LinkedIn | AS14413 | + DNS covering ≤ /20 (IPv6 ≤ /48) |
 | Dropbox | AS19679 | + seed `162.125.0.0/16` |
 | Yandex | AS13238 | |
 | VK | AS47764, AS47541, AS47542, AS28709 | |
@@ -86,7 +86,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | VTB | AS24823, AS41551, AS60702, AS41226, AS41430, AS34662, AS45003, AS51418, AS216062 | |
 | Wildberries | AS57073, AS49053, AS201512, AS213105, AS201513, AS211517, AS215070 | |
 | X5 | AS44704, AS198027 | |
-| Booking.com | AS43996, AS202196 | + DNS covering ≤ /20 (www/secure на CloudFront; весь AWS не берём) |
+| Booking.com | AS43996, AS202196 | + DNS covering ≤ /20 (IPv6 ≤ /48; www/secure на CloudFront; весь AWS не берём) |
 
 ### Уровень 3. DNS-резолвинг
 
@@ -94,54 +94,54 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 | Сервис | Хостинг | Домены |
 |--------|---------|--------|
-| OpenAI | Cloudflare | DNS covering ≤ /20 (`chatgpt.com`, `api.openai.com`, …). Официальные JSON — egress; AS401518 не на клиентском пути. Весь CF не берём. |
+| OpenAI | Cloudflare | DNS covering ≤ /20 / IPv6 ≤ /48 (`chatgpt.com`, `api.openai.com`, …). Официальные JSON — egress; AS401518 не на клиентском пути. Весь CF не берём. |
 | Grok | Cloudflare + Cursor backends | `x.ai`/`grok.com`/`api.x.ai` + Cursor HOSTS (`cursor_update.py`). AS400297 есть (`31.207.0.0/24`), но клиент за CF — BGP не дампим. Cursor short-list ожидаем — `docs/audit/43-cursor.md`. |
 | OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
 | Mistral | Cloudflare | DNS covering (`mistral.ai`, `api`/`chat`/`codestral`). AS212949/AS209952 = HQ/compute, не клиентский CF-путь; crawler IPs = egress. |
-| Z.ai | Alibaba Cloud / Taobao CDN | DNS z.ai/bigmodel (api/chat/image/zcode/zchat/docs + cdn/static) + covering ≤ `/20`. Своего ASN/IP-фида нет; Aliyun parents `/17–/18` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-z-ai.md`. Полный Aliyun/Taobao ASN не берём. |
+| Z.ai | Alibaba Cloud / Taobao CDN | DNS z.ai/bigmodel (api/chat/image/zcode/zchat/docs + cdn/static) + covering ≤ `/20` (IPv6 ≤ `/48`). Своего ASN/IP-фида нет; Aliyun parents `/17–/18` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-z-ai.md`. Полный Aliyun/Taobao ASN не берём. |
 | MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
 | Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
-| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. Короткий список ожидаем: covering за чужим CDN — `docs/audit/44-short-lists.md` |
+| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering ≤ `/20` (IPv6 ≤ `/48`). Полные CDN ASN не берём. Короткий список ожидаем: covering за чужим CDN — `docs/audit/44-short-lists.md` |
 | Discord | Cloudflare + official egress | Официальный `cdn.discordapp.com/ipranges/discord.json` (egress Discordbot/media/api) + клиентский Cloudflare `162.159.128.0/17` + DNS. Клиентский UI/gateway — за Cloudflare; весь Cloudflare не берём. |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
-| Perplexity | Cloudflare | Расширенный DNS + covering `/20+`. Весь Cloudflare не берём. Короткий список ожидаем: covering за CF — `docs/audit/44-short-lists.md` |
-| Wink | CCT / NGENIX (без своего ASN) | DNS covering wink.ru / more.tv ≤ `/20`. Rostelecom last-mile / CCT wholesale не берём. Короткий список ожидаем: 2 covering-префикса — `docs/audit/44-short-lists.md` |
-| DeepSeek | CloudFront + сторонние CDN | Расширенный DNS (`chat`/`api`/`cdn`/`static`/`download`/`status`/…) + covering `/20+`. Своего ASN нет; полный CloudFront не берём. |
+| Perplexity | Cloudflare | Расширенный DNS + covering ≤ `/20` (IPv6 ≤ `/48`). Весь Cloudflare не берём. Короткий список ожидаем: covering за CF — `docs/audit/44-short-lists.md` |
+| Wink | CCT / NGENIX (без своего ASN) | DNS covering wink.ru / more.tv ≤ `/20` (IPv6 ≤ `/48`). Rostelecom last-mile / CCT wholesale не берём. Короткий список ожидаем: 2 covering-префикса — `docs/audit/44-short-lists.md` |
+| DeepSeek | CloudFront + сторонние CDN | Расширенный DNS (`chat`/`api`/`cdn`/`static`/`download`/`status`/…) + covering ≤ `/20` (IPv6 ≤ `/48`). Своего ASN нет; полный CloudFront не берём. |
 | Spotify | GCP (+ inactive AS8403) | DNS `spotify.com` / accounts / api / player. AS8403 SPOTIFYLTD — 0 анонсов. |
 | Docker Hub | Cloudflare + AWS | Domain allowlist docs → DNS covering (`hub`/`registry-1`/`auth`/`production.cloudflare|cloudfront.docker.com`, …). IP-фида нет. |
 | Gemini | Google | `gemini.google.com` (DNS). Полный Google AS15169 / goog.json не берём. |
 | GitHub Copilot | GitHub + Azure | DNS covering Copilot hosts. AS36459 = весь GitHub → сервис `github` (L1 meta), здесь не дампим. |
-| Cursor | AWS + Cloudflare | Domain NAL из enterprise docs (`api2`–`api5`/`gcpp`/`repo42`, agent NAL, auth, CDN, `cursor.com`) + covering ≤ `/20`. `ips.json` = egress Cloud Agents — не inbound. AWS ALB parents `/11–/14` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-cursor.md`. S3/Azure blob и весь CF/AWS не берём. |
+| Cursor | AWS + Cloudflare | Domain NAL из enterprise docs (`api2`–`api5`/`gcpp`/`repo42`, agent NAL, auth, CDN, `cursor.com`) + covering ≤ `/20` (IPv6 ≤ `/48`). `ips.json` = egress Cloud Agents — не inbound. AWS ALB parents `/11–/14` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-cursor.md`. S3/Azure blob и весь CF/AWS не берём. |
 | Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. Короткий список ожидаем: 4 Fastly `/22` — `docs/audit/44-short-lists.md` |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Airbnb | Akamai + AWS (own ASN silent) | DNS `airbnb.com` / www / api. AS54229/… зарегистрированы, 0 BGP-анонсов. |
 
 ### Гибридный подход
 
-Статические известные CIDR + DNS как дополнение. DNS-адрес добавляется `/32` (или covering ≤ `/20`) только если **не попадает** в известный диапазон. Сверка статики: 2026-12-04 (#48).
+Статические известные CIDR + DNS как дополнение. DNS-адрес добавляется `/32`/`/128` (или covering ≤ `/20` IPv4 / ≤ `/48` IPv6) только если **не попадает** в известный диапазон. Сверка статики: 2026-12-04 (#48).
 
 | Сервис | Статика / BGP |
 |--------|---------------|
 | YouTube | Google AS15169 CIDR (очищены чужие) + BGP AS36040 + DNS |
 | Facebook, Instagram, WhatsApp | Meta AS32934/AS54115 CIDR only (очищены чужие) + DNS |
-| X.com | BGP AS13414 + Twitter seeds; CF только через DNS covering ≤ `/20` |
-| Twitch | DNS + covering ≤ `/20` (без dump Fastly/CloudFront/AWS `/16`) |
-| LinkedIn | BGP AS14413 + DNS covering ≤ `/20` |
+| X.com | BGP AS13414 + Twitter seeds; CF только через DNS covering ≤ `/20` (IPv6 ≤ `/48`) |
+| Twitch | DNS + covering ≤ `/20` (IPv6 ≤ `/48`; без dump Fastly/CloudFront/AWS `/16`) |
+| LinkedIn | BGP AS14413 + DNS covering ≤ `/20` (IPv6 ≤ `/48`) |
 | Dropbox | BGP AS19679 + `162.125.0.0/16` (убран чужой `136.22.128.0/19`) |
 | GitHub | meta.json + DNS-хосты Copilot (живут в Azure) |
 | Netflix | BGP AS2906/AS40027/AS55095 + DNS (api на AWS) |
 | Steam | BGP AS32590 + DNS магазина (Akamai) |
 | Zoom | BGP AS30103 + DNS (совпадает с BGP) |
 | MAX | `155.212.192.0/20` (выделенный блок VK) + DNS max.ru / oneme.ru |
-| Booking.com | BGP AS43996/AS202196 + DNS covering ≤ /20 (CloudFront edge) |
-| Hugging Face | meta.json `cdnIps` + DNS hub/cdn/lfs domains (covering ≤ /20) |
+| Booking.com | BGP AS43996/AS202196 + DNS covering ≤ /20 (IPv6 ≤ /48; CloudFront edge) |
+| Hugging Face | meta.json `cdnIps` + DNS hub/cdn/lfs domains (covering ≤ /20 / IPv6 ≤ /48) |
 
 ## Ограничения
 
 - **Снимок на момент запуска.** Все скрипты дают состояние «здесь и сейчас» — скрипт нужно перезапускать при обновлении. Автоматический запуск — ежедневно через GitHub Actions.
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
-- **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. В списках отдельных сервисов весь CDN не берём: точечные `/32` или covering-префикс из RIPEstat не шире `/20` (см. таблицу ниже). Чтобы осознанно пустить весь CDN через VPN, включите провайдера в группе **CDN** в Blacklist (Cloudflare, CloudFront, Fastly, Akamai, BunnyCDN) — по умолчанию выключено.
+- **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. В списках отдельных сервисов весь CDN не берём: точечные `/32`/`/128` или covering-префикс из RIPEstat не шире `/20` (IPv4) / `/48` (IPv6) (см. таблицу ниже). Чтобы осознанно пустить весь CDN через VPN, включите провайдера в группе **CDN** в Blacklist (Cloudflare, CloudFront, Fastly, Akamai, BunnyCDN) — по умолчанию выключено.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
 - **Gazprombank / Kaspersky edge.** Публичный сайт может резолвиться в AS209030 (KL-KDP). Это чужой ASN — берём covering точечного префикса, не весь AS209030.
 - **M.Video / Storm Networks.** Живой сайт часто за AS43298 (Storm Networks) — общий хостинг. Берём свой AS52047 + covering точечных edge, не весь Storm Networks.
@@ -160,12 +160,12 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Perplexity | Cloudflare | UI/API за Cloudflare; covering-префиксы точечных edge, не весь CF. |
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
 | Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list (см. `fastly`). |
-| Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering ≤ `/20` + `/32` ALB/GA; Aliyun `/17–/18` parents отбрасываются. Короткий список ожидаем (#43 / `docs/audit/43-z-ai.md`). |
-| Cursor | AWS + Cloudflare | Domain NAL + covering ≤ `/20`; ALB `/32` при parent > `/20`. Короткий список ожидаем (#43 / `docs/audit/43-cursor.md`). Весь CF/AWS не берём. |
-| X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20`. |
-| Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20`. AS46489 зарегистрирован, но RIPEstat `announced-prefixes` = 0 (#47). |
+| Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering ≤ `/20` (IPv6 ≤ `/48`) + `/32`/`/128` ALB/GA; Aliyun `/17–/18` parents отбрасываются. Короткий список ожидаем (#43 / `docs/audit/43-z-ai.md`). |
+| Cursor | AWS + Cloudflare | Domain NAL + covering ≤ `/20` (IPv6 ≤ `/48`); ALB `/32` при parent > `/20`. Короткий список ожидаем (#43 / `docs/audit/43-cursor.md`). Весь CF/AWS не берём. |
+| X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20` (IPv6 ≤ `/48`). |
+| Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20` (IPv6 ≤ `/48`). AS46489 зарегистрирован, но RIPEstat `announced-prefixes` = 0 (#47). |
 | LinkedIn | Cloudflare + Fastly (+ own AS14413) | CDN dump убран (#48); BGP LinkedIn + covering. |
-| Booking.com | CloudFront (+ own AS43996/AS202196) | BGP своего ASN + covering CF edge ≤ `/20`; весь AWS/CloudFront не берём. |
+| Booking.com | CloudFront (+ own AS43996/AS202196) | BGP своего ASN + covering CF edge ≤ `/20` (IPv6 ≤ `/48`); весь AWS/CloudFront не берём. |
 | OpenAI / Grok / Mistral | Cloudflare | Клиентский UI/API за CF; свои ASN либо пустые, либо не на клиентском пути — covering точечных edge, не весь CF. |
 
 ## Контракт update-скриптов
