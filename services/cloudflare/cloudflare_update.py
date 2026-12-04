@@ -19,21 +19,30 @@ def fetch_lines(url):
     req = urllib.request.Request(url, headers=UA)
     return urllib.request.urlopen(req, timeout=15).read().decode()
 
+feed_ok = False
 try:
     for line in fetch_lines("https://www.cloudflare.com/ips-v4").strip().split("\n"):
         line = line.strip()
         if line:
             add_network(v4, v6, line)
-except Exception:
-    pass
+            feed_ok = True
+except Exception as e:
+    print(f"Warning: Cloudflare ips-v4 feed failed: {e}", file=sys.stderr)
 
 try:
     for line in fetch_lines("https://www.cloudflare.com/ips-v6").strip().split("\n"):
         line = line.strip()
         if line:
             add_network(v4, v6, line)
-except Exception:
-    pass
+            feed_ok = True
+except Exception as e:
+    print(f"Warning: Cloudflare ips-v6 feed failed: {e}", file=sys.stderr)
+
+if not feed_ok:
+    print(
+        "Warning: Cloudflare official feeds unreachable, using embedded fallback ranges",
+        file=sys.stderr,
+    )
 
 extra = [
     "103.21.244.0/22", "103.22.200.0/22", "103.31.4.0/22",
