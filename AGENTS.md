@@ -62,7 +62,8 @@ splitforge/
 ├── README.md               # Human-facing project overview
 ├── .github/
 │   └── workflows/
-│       └── update-services.yml  # GitHub Actions: daily script runner
+│       ├── update-services.yml  # GitHub Actions: daily script runner
+│       └── deploy.yml           # GitHub Actions: code deploy to VPS
 ├── static/
 │   └── index.html          # Frontend (single file, zero dependencies)
 ├── services/
@@ -122,6 +123,8 @@ Each service lives in `services/<name>/` with these files:
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success covering what was written, e.g. `Updated <path>: <N> IPv4 ranges; <v6path>: <M> IPv6 ranges`
 
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. The scripts collapse adjacent and overlapping prefixes (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
+
 ## Source of Services
 
 Services are migrated from the Obsidian vault at `<private-notes>\Обновление списков\Сервисы\`. That vault remains the **primary** reference. When migrating:
@@ -152,7 +155,7 @@ Services are migrated from the Obsidian vault at `<private-notes>\Обновле
 - IPv6 reserved: `::/128`, `::1/128`, `::ffff:0:0/96`, NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), discard (`100::/64`), documentation (`2001:db8::/32`), ULA (`fc00::/7`), link-local (`fe80::/10`), multicast (`ff00::/8`)
 - Non-blocklisted Russian IPs (Yandex, Mail.ru, VK, Gosuslugi, etc.)
 
-Do **not** filter out blocklisted Russian CIDRs — those should go through VPN.
+`NON_BLOCKED_RU` is empty by design — no Russian IP filter is active. RU whitelist prefixes (banks, platforms, gov, retail, etc.) must never be added there; they are exclude-from-tunnel networks and must pass `validate_cidr`. Do not wire historical `BLOCKED_RU_CIDRS` into `NON_BLOCKED_RU` without review.
 
 ## Rate Limiting
 

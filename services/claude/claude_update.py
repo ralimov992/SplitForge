@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
-"""Обновляет claude.txt — Anthropic (Claude) IP ranges"""
-import json, ipaddress, os, sys, subprocess
+"""Update claude.txt — Anthropic / Claude IP ranges (official docs + DNS).
+
+Official source: https://platform.claude.com/docs/en/api/ip-addresses
+Inbound (client → Anthropic): 160.79.104.0/23, 153.61.224.0/22
+Outbound (Anthropic → MCP/tools): 160.79.104.0/21, 153.61.208.0/20
+
+AS399358 announces the inbound /23. DNS extras only when outside known ranges.
+Do not include phased-out GCP /32s from the docs.
+"""
+import ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "claude.txt")
@@ -11,24 +19,38 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-# Anthropic ASN 160.79 — выделенный диапазон
-# Основной трафик проходит через AWS, эти диапазоны в aws.json
-KNOWN = ["160.79.0.0/16", "160.111.0.0/16"]
+# From Anthropic platform docs (inbound + outbound IPv4)
+KNOWN = [
+    "160.79.104.0/23",   # inbound
+    "153.61.224.0/22",   # inbound
+    "160.79.104.0/21",   # outbound (covers inbound /23)
+    "153.61.208.0/20",   # outbound
+]
 
-HOSTS = ["claude.ai", "api.anthropic.com", "console.anthropic.com"]
+HOSTS = [
+    "claude.ai",
+    "www.anthropic.com",
+    "anthropic.com",
+    "api.anthropic.com",
+    "console.anthropic.com",
+    "docs.anthropic.com",
+]
+DNS_SERVERS = ["8.8.8.8", ""]
+
+
+def resolve(host):
+    return resolve_host(host, DNS_SERVERS)
 
 
 v4 = set()
 v6 = set()
 for c in KNOWN:
-    try:
-        v4.add(str(ipaddress.ip_network(c, strict=False)))
-    except ValueError:
-        pass
+    add_network(v4, v6, c)
 
+covered = list(v4) + list(v6)
 for host in HOSTS:
-    for addr in resolve_host(host):
-        add_address(v4, v6, addr)
+    for addr in resolve(host):
+        add_address(v4, v6, addr, covered=covered)
 
 if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
