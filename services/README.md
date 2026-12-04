@@ -50,7 +50,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Сервис | Хостинг | Домены |
 |--------|---------|--------|
 | OpenAI | Cloudflare | `chat.openai.com`, `api.openai.com` |
-| Grok | Cloudflare | `x.ai`, `grok.com` |
+| Grok | Cloudflare + Cursor backends | `x.ai`, `grok.com`, … + Cursor HOSTS from `cursor_update.py` (Grok checkbox includes Cursor / Grok Build API+CDN; standalone `cursor` service remains) |
 | OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
 | Mistral | Cloudflare | `mistral.ai`, `api.mistral.ai`, `chat.mistral.ai`, `codestral.mistral.ai` |
 | Z.ai | Alibaba Cloud | DNS z.ai/bigmodel + covering `/20+`. Полный Aliyun ASN не берём. |
@@ -66,6 +66,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
 | Gemini | Google | `gemini.google.com` |
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
+| Cursor | AWS + Cloudflare | `api2`/`api3`/`api4`/`repo42.cursor.sh`, documented `*.api5.cursor.sh` agent hosts, `prod.authentication.cursor.sh`, `authenticator.cursor.sh`, `marketplace.cursorapi.com`, `cursor-cdn.com`, `downloads.cursor.com`. Wildcards → KNOWN host list, not a CDN dump. |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
 | Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
