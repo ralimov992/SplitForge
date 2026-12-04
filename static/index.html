@@ -253,6 +253,17 @@
             opacity: 0.75;
         }
 
+        .service-group-hint {
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            text-transform: none;
+            letter-spacing: normal;
+            margin: -0.4rem 0 0.75rem;
+            line-height: 1.4;
+            max-width: 52rem;
+        }
+
         .service-grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
@@ -646,6 +657,7 @@
                 ],
                 groups: {
                     "Cloud": "Cloud",
+                    "CDN": "CDN",
                     "AI": "AI",
                     "Social": "Social",
                     "Streaming": "Streaming",
@@ -664,7 +676,15 @@
                     "Gov": "Government",
                     "ISP": "ISP / Providers"
                 },
+                groupHints: {
+                    "CDN": "Large shared networks — enabling a CDN sends thousands of unrelated sites through the VPN."
+                },
                 services: {
+                    "cloudflare": "Cloudflare",
+                    "cloudfront": "CloudFront",
+                    "fastly": "Fastly",
+                    "akamai": "Akamai",
+                    "bunnycdn": "BunnyCDN",
                     "sber": "Sber",
                     "tbank": "T-Bank",
                     "vtb": "VTB",
@@ -733,6 +753,7 @@
                 ],
                 groups: {
                     "Cloud": "Облака",
+                    "CDN": "CDN",
                     "AI": "ИИ",
                     "Social": "Соцсети",
                     "Streaming": "Стриминг",
@@ -751,7 +772,15 @@
                     "Gov": "Госуслуги",
                     "ISP": "Провайдеры"
                 },
+                groupHints: {
+                    "CDN": "Большие общие сети — включение CDN отправит через VPN тысячи чужих сайтов."
+                },
                 services: {
+                    "cloudflare": "Cloudflare",
+                    "cloudfront": "CloudFront",
+                    "fastly": "Fastly",
+                    "akamai": "Akamai",
+                    "bunnycdn": "BunnyCDN",
                     "sber": "Сбербанк",
                     "tbank": "Т-Банк",
                     "vtb": "ВТБ",
@@ -797,8 +826,10 @@
         };
 
         // Blacklist: foreign services for VPN tunnel.
+        // CDN providers are opt-in only (default OFF). Cloudflare lives here, not in Cloud.
         const blacklistGroups = {
-            "Cloud": ["aws", "gcp", "azure", "cloudflare", "digitalocean", "hetzner"],
+            "Cloud": ["aws", "gcp", "azure", "digitalocean", "hetzner"],
+            "CDN": ["cloudflare", "cloudfront", "fastly", "akamai", "bunnycdn"],
             "AI": ["openai", "claude", "grok", "cursor", "openrouter", "exa", "z_ai", "minimax", "qwen", "kimi", "mistral", "deepseek", "perplexity", "gemini", "copilot", "huggingface"],
             "Social": ["youtube", "facebook", "whatsapp", "telegram", "x_com", "instagram", "linkedin", "twitch", "discord", "reddit"],
             "Streaming": ["netflix", "spotify"],
@@ -875,6 +906,14 @@
                 label.className = "service-group-label";
                 label.textContent = t().groups[groupKey] || groupKey;
                 div.appendChild(label);
+
+                const hintText = t().groupHints && t().groupHints[groupKey];
+                if (hintText) {
+                    const hint = document.createElement("div");
+                    hint.className = "service-group-hint";
+                    hint.textContent = hintText;
+                    div.appendChild(hint);
+                }
 
                 const grid = document.createElement("div");
                 grid.className = "service-grid";

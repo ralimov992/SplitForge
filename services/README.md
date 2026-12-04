@@ -18,7 +18,11 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 |--------|----------|
 | AWS | `ip-ranges.amazonaws.com/ip-ranges.json` (`prefixes` / `ipv6_prefixes`; скрипт качает фид) |
 | GCP | `www.gstatic.com/ipranges/cloud.json` (`ipv4Prefix` / `ipv6Prefix`; скрипт качает фид) |
-| Cloudflare | `www.cloudflare.com/ips-v4` + `ips-v6` (plain text; fallback = снимок фида 2026-12-04) |
+| Cloudflare | `www.cloudflare.com/ips-v4` + `ips-v6` (plain text; fallback = снимок фида 2026-12-04). В UI — группа CDN |
+| CloudFront | `ip-ranges.amazonaws.com/ip-ranges.json`, только `service=CLOUDFRONT` (не весь AWS). Группа CDN |
+| Fastly | `api.fastly.com/public-ip-list` (`addresses` / `ipv6_addresses`). Группа CDN |
+| Akamai | Origin IP ACL CIDR: `techdocs.akamai.com/property-manager/pdfs/akamai_ipv{4,6}_CIDRs.txt`; fallback — RIPEstat AS20940/AS16625. Группа CDN |
+| BunnyCDN | `bunnycdn.com/api/system/edgeserverlist` + `/IPv6` (JSON array of edge IPs → `/32`/`/128`). Группа CDN |
 | GitHub | `api.github.com/meta` (ключи `api`/`web`/`git`/`hooks`/`pages`/`importer`/`github_enterprise_importer` + DNS Copilot; не весь meta) |
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress `ipv4Prefix`/`ipv6Prefix`) + Cloudflare client `162.159.128.0/17` + DNS (см. ограничения) |
 | Telegram | `core.telegram.org/resources/cidr.txt` + RIPEstat AS62041/AS59930/AS44907 + встроенный FALLBACK (= снимок cidr.txt 2026-12-04; домен из РФ может быть недоступен) |
@@ -134,7 +138,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 - **Снимок на момент запуска.** Все скрипты дают состояние «здесь и сейчас» — скрипт нужно перезапускать при обновлении. Автоматический запуск — ежедневно через GitHub Actions.
 - **GeoDNS.** Из разных регионов домены резолвятся в разные IP. Для консистентности сначала используется `dig @8.8.8.8`, при сбое — системный резолвер.
-- **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. Весь CDN не берём: точечные `/32` или covering-префикс из RIPEstat не шире `/20` (см. таблицу ниже).
+- **Общие CDN-IP.** Диапазоны Cloudflare/Vercel/Fastly делят тысячи сайтов. В списках отдельных сервисов весь CDN не берём: точечные `/32` или covering-префикс из RIPEstat не шире `/20` (см. таблицу ниже). Чтобы осознанно пустить весь CDN через VPN, включите провайдера в группе **CDN** в Blacklist (Cloudflare, CloudFront, Fastly, Akamai, BunnyCDN) — по умолчанию выключено.
 - **Shared infrastructure.** AWS, GCP, Azure, Cloudflare, Hetzner, DigitalOcean — через их диапазоны проходят сотни чужих сервисов. Это осознанный компромисс.
 - **Gazprombank / Kaspersky edge.** Публичный сайт может резолвиться в AS209030 (KL-KDP). Это чужой ASN — берём covering точечного префикса, не весь AS209030.
 - **M.Video / Storm Networks.** Живой сайт часто за AS43298 (Storm Networks) — общий хостинг. Берём свой AS52047 + covering точечных edge, не весь Storm Networks.
@@ -143,14 +147,16 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 
 ### Cloudflare / CDN — явные лимиты по сервисам
 
+В списках брендов ниже полный CDN намеренно не включается. Опциональный полный охват — группа **CDN** в Blacklist (#58).
+
 | Сервис | CDN | Что это значит для списка |
 |--------|-----|---------------------------|
-| DeepSeek | CloudFront + сторонние CDN | Основной сайт/API за CloudFront; cdn/static — китайские CDN; status — Aliyun. Своего ASN нет; полный CloudFront не берём. |
-| GitLab | Cloudflare (+ GCP registry/pages) | `gitlab.com` / UI за Cloudflare; официальные диапазоны Web/API fleet и registry — отдельные. Весь Cloudflare не включаем. |
+| DeepSeek | CloudFront + сторонние CDN | Основной сайт/API за CloudFront; cdn/static — китайские CDN; status — Aliyun. Своего ASN нет; полный CloudFront не берём (см. сервис `cloudfront`). |
+| GitLab | Cloudflare (+ GCP registry/pages) | `gitlab.com` / UI за Cloudflare; официальные диапазоны Web/API fleet и registry — отдельные. Весь Cloudflare не включаем (см. `cloudflare`). |
 | Discord | Cloudflare | Клиентский UI/gateway живут на Cloudflare anycast (`162.159.128.0/17`). Официальный JSON — **egress** Discordbot/media/api, не полный клиентский вход. Весь Cloudflare не включаем. |
 | Perplexity | Cloudflare | UI/API за Cloudflare; covering-префиксы точечных edge, не весь CF. |
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
-| Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list. |
+| Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list (см. `fastly`). |
 | Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering-префиксы; Aliyun `/17–/18` parents отбрасываются. |
 | X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20`. |
 | Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20`. |
