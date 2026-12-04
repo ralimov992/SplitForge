@@ -225,11 +225,12 @@ def resolve_host(host, servers=("8.8.8.8", "")):
     return results
 
 
-def covering_prefix(addr, min_v4_prefix=20, min_v6_prefix=32, retries=2):
+def covering_prefix(addr, min_v4_prefix=20, min_v6_prefix=48, retries=2):
     """RIPEstat network-info covering prefix, capped by min prefix lengths.
 
-    Retries on transport/parse failure. Warns on stderr and returns None when
-    RIPEstat is unavailable or the prefix is too broad (caller falls back to /32).
+    IPv4 defaults to ≤ /20, IPv6 to ≤ /48. Retries on transport/parse failure.
+    Warns on stderr and returns None when RIPEstat is unavailable or the prefix
+    is too broad (caller falls back to /32 or /128).
     """
     url = f"https://stat.ripe.net/data/network-info/data.json?resource={addr}"
     last_err = None
