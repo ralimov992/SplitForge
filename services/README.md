@@ -95,7 +95,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Сервис | Хостинг | Домены |
 |--------|---------|--------|
 | OpenAI | Cloudflare | DNS covering ≤ /20 (`chatgpt.com`, `api.openai.com`, …). Официальные JSON — egress; AS401518 не на клиентском пути. Весь CF не берём. |
-| Grok | Cloudflare + Cursor backends | `x.ai`/`grok.com`/`api.x.ai` + Cursor HOSTS (`cursor_update.py`). AS400297 есть (`31.207.0.0/24`), но клиент за CF — BGP не дампим. Deep Cursor short-list → #43. |
+| Grok | Cloudflare + Cursor backends | `x.ai`/`grok.com`/`api.x.ai` + Cursor HOSTS (`cursor_update.py`). AS400297 есть (`31.207.0.0/24`), но клиент за CF — BGP не дампим. Cursor short-list ожидаем — `docs/audit/43-cursor.md`. |
 | OpenRouter | Cloudflare | `openrouter.ai`, `status.openrouter.ai` |
 | Mistral | Cloudflare | DNS covering (`mistral.ai`, `api`/`chat`/`codestral`). AS212949/AS209952 = HQ/compute, не клиентский CF-путь; crawler IPs = egress. |
 | Z.ai | Alibaba Cloud / Taobao CDN | DNS z.ai/bigmodel (api/chat/image/zcode/zchat/docs + cdn/static) + covering ≤ `/20`. Своего ASN/IP-фида нет; Aliyun parents `/17–/18` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-z-ai.md`. Полный Aliyun/Taobao ASN не берём. |
@@ -111,7 +111,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Docker Hub | Cloudflare + AWS | Domain allowlist docs → DNS covering (`hub`/`registry-1`/`auth`/`production.cloudflare|cloudfront.docker.com`, …). IP-фида нет. |
 | Gemini | Google | `gemini.google.com` (DNS). Полный Google AS15169 / goog.json не берём. |
 | GitHub Copilot | GitHub + Azure | DNS covering Copilot hosts. AS36459 = весь GitHub → сервис `github` (L1 meta), здесь не дампим. |
-| Cursor | AWS + Cloudflare | `api2`/`api3`/`api4`/`repo42.cursor.sh`, documented `*.api5.cursor.sh` agent hosts, `prod.authentication.cursor.sh`, `authenticator.cursor.sh`, `marketplace.cursorapi.com`, `cursor-cdn.com`, `downloads.cursor.com`. Wildcards → KNOWN host list, not a CDN dump. Gaps → #43. |
+| Cursor | AWS + Cloudflare | Domain NAL из enterprise docs (`api2`–`api5`/`gcpp`/`repo42`, agent NAL, auth, CDN, `cursor.com`) + covering ≤ `/20`. `ips.json` = egress Cloud Agents — не inbound. AWS ALB parents `/11–/14` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-cursor.md`. S3/Azure blob и весь CF/AWS не берём. |
 | Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Airbnb | Akamai + AWS (own ASN silent) | DNS `airbnb.com` / www / api. AS54229/… зарегистрированы, 0 BGP-анонсов. |
@@ -160,6 +160,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Kimi | Volcengine / Aliyun / Cloudflare | Moonshot edge + CF на www.kimi.com; covering точечных префиксов, не весь CDN. |
 | Reddit | Fastly | Клиентский UI на Fastly anycast; covering `/22`, не весь Fastly public-ip-list (см. `fastly`). |
 | Z.ai | Alibaba Cloud / Taobao CDN | Точечные covering ≤ `/20` + `/32` ALB/GA; Aliyun `/17–/18` parents отбрасываются. Короткий список ожидаем (#43 / `docs/audit/43-z-ai.md`). |
+| Cursor | AWS + Cloudflare | Domain NAL + covering ≤ `/20`; ALB `/32` при parent > `/20`. Короткий список ожидаем (#43 / `docs/audit/43-cursor.md`). Весь CF/AWS не берём. |
 | X.com | Cloudflare | UI за CF; статический dump `/13–/16` убран (#48) — только covering ≤ `/20`. |
 | Twitch | Fastly + AWS/CloudFront | Статические `/16` CDN убраны (#48); DNS + covering ≤ `/20`. AS46489 зарегистрирован, но RIPEstat `announced-prefixes` = 0 (#47). |
 | LinkedIn | Cloudflare + Fastly (+ own AS14413) | CDN dump убран (#48); BGP LinkedIn + covering. |
