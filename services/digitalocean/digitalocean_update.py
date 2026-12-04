@@ -28,8 +28,11 @@ try:
                 v6.add(str(net))
         except (ValueError, KeyError):
             pass
-except Exception:
-    pass
+except Exception as e:
+    print(
+        f"Warning: DigitalOcean RIPEstat AS14061 failed ({e}); falling back to DNS only",
+        file=sys.stderr,
+    )
 
 for host in HOSTS:
     for addr in resolve_host(host):
