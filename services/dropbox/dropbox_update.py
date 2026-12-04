@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
-"""Обновляет dropbox.txt — Dropbox IP ranges"""
-import json, ipaddress, os, sys, subprocess
+"""Обновляет dropbox.txt — Dropbox IP ranges (AS19679 + DNS).
+
+2026-12-04 audit: removed 136.22.128.0/19 (YouTube AS36040 / Google, not Dropbox).
+AS19679 DROPBOX BGP + seed 162.125.0.0/16.
+"""
+import json, urllib.request, ipaddress, os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "dropbox.txt")
@@ -11,22 +15,35 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-KNOWN = ["162.125.0.0/16", "136.22.128.0/19"]
-
+ASNS = ["AS19679"]
+KNOWN = ["162.125.0.0/16"]
 HOSTS = ["dropbox.com", "www.dropbox.com", "content.dropboxapi.com", "api.dropboxapi.com"]
 
 
 v4 = set()
 v6 = set()
 for c in KNOWN:
+    add_network(v4, v6, c)
+
+for asn in ASNS:
     try:
-        v4.add(str(ipaddress.ip_network(c, strict=False)))
-    except ValueError:
-        pass
+        data = json.loads(urllib.request.urlopen(
+            f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}", timeout=30).read())
+        for p in data.get("data", {}).get("prefixes", []):
+            try:
+                net = ipaddress.ip_network(p["prefix"], strict=False)
+                if net.version == 4:
+                    v4.add(str(net))
+                else:
+                    v6.add(str(net))
+            except (ValueError, KeyError):
+                pass
+    except Exception as e:
+        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
 
 for host in HOSTS:
     for addr in resolve_host(host):
-        add_address(v4, v6, addr)
+        add_address(v4, v6, addr, covered=list(v4) + list(v6))
 
 if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
