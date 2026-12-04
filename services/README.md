@@ -27,7 +27,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress `ipv4Prefix`/`ipv6Prefix`) + Cloudflare client `162.159.128.0/17` + DNS (см. ограничения) |
 | Telegram | `core.telegram.org/resources/cidr.txt` + RIPEstat AS62041/AS59930/AS44907 + встроенный FALLBACK (= снимок cidr.txt 2026-12-04; домен из РФ может быть недоступен) |
 | Azure | Microsoft Service Tags Public JSON через download details `id=56519` (#45); fallback — conservative MSFT ARIN |
-| Claude / Anthropic | Docs `platform.claude.com/docs/en/api/ip-addresses` → захардкоженный `KNOWN` (inbound IPv4+IPv6 + outbound IPv4, verified 2026-12-04) + DNS; HTML docs не парсятся |
+| Claude / Anthropic | Docs `platform.claude.com/docs/en/api/ip-addresses` → захардкоженный `KNOWN` (inbound IPv4+IPv6 + outbound IPv4, verified 2026-12-04) + DNS; HTML docs не парсятся. Короткий список ожидаем: docs KNOWN (не live JSON) — `docs/audit/44-short-lists.md` |
 | Hugging Face | `huggingface.co/.well-known/meta.json` (`cdnIps` inbound + DNS `hubDomains`/`cdnDomains`/`lfsDomains`; без egress `*NatIps` и без bare S3) |
 
 ### Уровень 2. BGP-анонсы ASN
@@ -50,7 +50,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Dropbox | AS19679 | + seed `162.125.0.0/16` |
 | Yandex | AS13238 | |
 | VK | AS47764, AS47541, AS47542, AS28709 | |
-| MAX | AS47764 (выделенный префикс) | `155.212.192.0/20` + DNS; полный VK — сервис `vk` |
+| MAX | AS47764 (выделенный префикс) | `155.212.192.0/20` + DNS; полный VK — сервис `vk`. Короткий список ожидаем: один выделенный `/20` — `docs/audit/44-short-lists.md` |
 | Alfa-Bank | AS15632 | |
 | Avito | AS201012 | |
 | Beeline | AS16345, AS29125, AS57363 | AS57363 = CDNvideo affiliate (не SOVAM AS3216) |
@@ -67,18 +67,18 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Magnit | AS57319 | Tander (юрлицо Magnit) |
 | MegaFon | AS31133, AS25159 | |
 | MTS | AS60490 | Только MTS-CLOUD; не backbone AS8359 |
-| M.Video | AS52047 | + covering; не Storm Networks |
+| M.Video | AS52047 | + covering; не Storm Networks. Короткий список ожидаем: AS52047 = 1 префикс RIPEstat + covering Storm — `docs/audit/44-short-lists.md` |
 | NSPK / Мир | AS21292, AS50339, AS41187 | |
 | Okko | AS211609 | |
 | Ozon | AS44386 | |
 | Почта России | AS49002 | |
-| PSB | AS42231, AS42554, AS42758, AS43095 | |
-| Raiffeisen RU | AS31174 | Короткий список ожидаем |
+| PSB | AS42231, AS42554, AS42758, AS43095 | Короткий список ожидаем: 4 IPv4 в RIPEstat (AS43095 пуст) — `docs/audit/44-short-lists.md` |
+| Raiffeisen RU | AS31174 | Короткий список ожидаем: AS31174 announced-prefixes = 3 IPv4 — `docs/audit/44-short-lists.md` |
 | Rosbank | AS12686 | Сейчас holder TBANK (общий ASN с T-Bank) |
 | Rostelecom | AS8342, AS34879 | RTComm + NGENIX/CCT CDN; не AS12389 last-mile |
 | Rutube | AS207353 | Ruform (владелец Rutube) |
 | Sber | AS35237, AS33844, AS43396, AS44408, AS45000, AS47457, AS48826, AS58112, AS60122, AS205161 | |
-| SFR / СФР | AS34851, AS199922 | |
+| SFR / СФР | AS34851, AS199922 | Короткий список ожидаем: 2 ASN-префикса + covering sso — `docs/audit/44-short-lists.md` |
 | Sovcombank | AS197258, AS209973, AS51136, AS199463, AS34155, AS34336, AS43600, AS44165, AS49241 | |
 | T-Bank | AS43399, AS12686, AS28712 | |
 | Tele2 | AS12958, AS15378, AS34287, AS41330, AS41592, AS42437, AS48092, AS48190 | T2 Mobile |
@@ -101,18 +101,19 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Z.ai | Alibaba Cloud / Taobao CDN | DNS z.ai/bigmodel (api/chat/image/zcode/zchat/docs + cdn/static) + covering ≤ `/20`. Своего ASN/IP-фида нет; Aliyun parents `/17–/18` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-z-ai.md`. Полный Aliyun/Taobao ASN не берём. |
 | MiniMax | Alibaba Cloud | `minimax.io`, `api.minimax.chat` |
 | Qwen | Alibaba Cloud | `qwen.ai`, `chat.qwen.ai`, `api.qwen.ai` |
-| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. |
+| Kimi | Volcengine / Aliyun / Cloudflare | Расширенный DNS moonshot/kimi + covering `/20+`. Полные CDN ASN не берём. Короткий список ожидаем: covering за чужим CDN — `docs/audit/44-short-lists.md` |
 | Discord | Cloudflare + official egress | Официальный `cdn.discordapp.com/ipranges/discord.json` (egress Discordbot/media/api) + клиентский Cloudflare `162.159.128.0/17` + DNS. Клиентский UI/gateway — за Cloudflare; весь Cloudflare не берём. |
 | Exa | Vercel | Vercel CDN-диапазоны + `exa.ai`, `api.exa.ai` и др. |
 | Rutracker | — | Зеркала (`rutracker.org`, `rutracker.top` и др.), часто меняются |
-| Perplexity | Cloudflare | Расширенный DNS + covering `/20+`. Весь Cloudflare не берём. |
+| Perplexity | Cloudflare | Расширенный DNS + covering `/20+`. Весь Cloudflare не берём. Короткий список ожидаем: covering за CF — `docs/audit/44-short-lists.md` |
+| Wink | CCT / NGENIX (без своего ASN) | DNS covering wink.ru / more.tv ≤ `/20`. Rostelecom last-mile / CCT wholesale не берём. Короткий список ожидаем: 2 covering-префикса — `docs/audit/44-short-lists.md` |
 | DeepSeek | CloudFront + сторонние CDN | Расширенный DNS (`chat`/`api`/`cdn`/`static`/`download`/`status`/…) + covering `/20+`. Своего ASN нет; полный CloudFront не берём. |
 | Spotify | GCP (+ inactive AS8403) | DNS `spotify.com` / accounts / api / player. AS8403 SPOTIFYLTD — 0 анонсов. |
 | Docker Hub | Cloudflare + AWS | Domain allowlist docs → DNS covering (`hub`/`registry-1`/`auth`/`production.cloudflare|cloudfront.docker.com`, …). IP-фида нет. |
 | Gemini | Google | `gemini.google.com` (DNS). Полный Google AS15169 / goog.json не берём. |
 | GitHub Copilot | GitHub + Azure | DNS covering Copilot hosts. AS36459 = весь GitHub → сервис `github` (L1 meta), здесь не дампим. |
 | Cursor | AWS + Cloudflare | Domain NAL из enterprise docs (`api2`–`api5`/`gcpp`/`repo42`, agent NAL, auth, CDN, `cursor.com`) + covering ≤ `/20`. `ips.json` = egress Cloud Agents — не inbound. AWS ALB parents `/11–/14` → `/32`. Короткий список **ожидаем** (не потеря данных) — `docs/audit/43-cursor.md`. S3/Azure blob и весь CF/AWS не берём. |
-| Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
+| Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. Короткий список ожидаем: 4 Fastly `/22` — `docs/audit/44-short-lists.md` |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
 | Airbnb | Akamai + AWS (own ASN silent) | DNS `airbnb.com` / www / api. AS54229/… зарегистрированы, 0 BGP-анонсов. |
 
