@@ -2,8 +2,10 @@
 """Update claude.txt — Anthropic / Claude IP ranges (official docs + DNS).
 
 Official source: https://platform.claude.com/docs/en/api/ip-addresses
-Inbound (client → Anthropic): 160.79.104.0/23, 153.61.224.0/22
-Outbound (Anthropic → MCP/tools): 160.79.104.0/21, 153.61.208.0/20
+Docs are not scraped — ranges are copied into KNOWN (verified 2026-12-04).
+Inbound IPv4: 160.79.104.0/23, 153.61.224.0/22
+Inbound IPv6: 2607:6bc0::/48
+Outbound IPv4: 160.79.104.0/21, 153.61.208.0/20
 
 AS399358 announces the inbound /23. DNS extras only when outside known ranges.
 Do not include phased-out GCP /32s from the docs.
@@ -19,12 +21,13 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-# From Anthropic platform docs (inbound + outbound IPv4)
+# From Anthropic platform docs (inbound + outbound); last verified 2026-12-04
 KNOWN = [
-    "160.79.104.0/23",   # inbound
-    "153.61.224.0/22",   # inbound
-    "160.79.104.0/21",   # outbound (covers inbound /23)
-    "153.61.208.0/20",   # outbound
+    "160.79.104.0/23",   # inbound IPv4
+    "153.61.224.0/22",   # inbound IPv4
+    "2607:6bc0::/48",    # inbound IPv6
+    "160.79.104.0/21",   # outbound IPv4 (covers inbound /23)
+    "153.61.208.0/20",   # outbound IPv4
 ]
 
 HOSTS = [
