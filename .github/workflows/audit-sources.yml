@@ -1,0 +1,81 @@
+name: Audit sources
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'
+  workflow_dispatch:
+    inputs:
+      services:
+        description: 'Comma-separated services to prioritize (from #52)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+
+      - name: Run source audit
+        id: audit
+        env:
+          SERVICES_INPUT: ${{ inputs.services || '' }}
+        run: |
+          mkdir -p /tmp/splitforge-audit
+          python3 tools/audit_sources.py \
+            --services "$SERVICES_INPUT" \
+            --out /tmp/splitforge-audit/report.md
+          echo "month=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+
+      - name: Create or update monthly audit issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MONTH: ${{ steps.audit.outputs.month }}
+        run: |
+          set -euo pipefail
+          TITLE="Аудит источников ${MONTH}"
+          BODY_FILE=/tmp/splitforge-audit/report.md
+          # One issue per calendar month: update body if open issue with that title exists.
+          EXISTING=$(gh issue list \
+            --state open \
+            --label P2 \
+            --search "in:title \"${TITLE}\"" \
+            --json number,title \
+            --jq ".[] | select(.title == \"${TITLE}\") | .number" \
+            | head -n 1)
+          if [ -n "${EXISTING}" ]; then
+            echo "Updating existing issue #${EXISTING}"
+            gh issue edit "${EXISTING}" --body-file "${BODY_FILE}"
+            echo "issue_url=$(gh issue view "${EXISTING}" --json url -q .url)" >> "$GITHUB_OUTPUT"
+          else
+            echo "Creating issue: ${TITLE}"
+            URL=$(gh issue create \
+              --title "${TITLE}" \
+              --label P2 \
+              --body-file "${BODY_FILE}")
+            echo "Created ${URL}"
+            echo "issue_url=${URL}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Guard: this workflow must never stage or commit service data.
+      - name: Assert no data mutations
+        run: |
+          if ! git diff --quiet -- services; then
+            echo "Error: audit must not change services/ data" >&2
+            git diff --stat -- services >&2
+            exit 1
+          fi
+          if ! git status --porcelain | grep -q .; then
+            echo "Working tree clean (no .txt commits)."
+          else
+            echo "Warning: unexpected dirty paths (non-services):"
+            git status --porcelain
+          fi
