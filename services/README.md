@@ -66,6 +66,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Docker Hub | Cloudflare + AWS | `hub.docker.com`, `registry-1.docker.io`, `auth.docker.io`, `production.cloudflare.docker.com` |
 | Gemini | Google | `gemini.google.com` |
 | GitHub Copilot | GitHub + Azure | `githubcopilot.com`, `api.githubcopilot.com`, `copilot-proxy.githubusercontent.com` |
+| Cursor | AWS + Cloudflare | `api2`/`api3`/`api4`/`repo42.cursor.sh`, documented `*.api5.cursor.sh` agent hosts, `prod.authentication.cursor.sh`, `authenticator.cursor.sh`, `marketplace.cursorapi.com`, `cursor-cdn.com`, `downloads.cursor.com`. Wildcards → KNOWN host list, not a CDN dump. |
 | Hugging Face | CloudFront + AWS | `huggingface.co`, `hf.co` |
 | Reddit | Fastly | DNS + covering `/22` Fastly edge. Весь Fastly / AS54113 не берём. |
 | GitLab | Cloudflare + GCP | Документированные диапазоны Web/API/registry/Pages + DNS covering. UI `gitlab.com` за Cloudflare (весь CF не берём). |
