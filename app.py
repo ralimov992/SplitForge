@@ -3,7 +3,7 @@ import os
 import time
 from datetime import datetime
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -70,7 +70,7 @@ LABEL_OVERRIDES = {
     "raiffeisen": "Raiffeisen",
 }
 
-_last_generate_time = 0
+_last_generate_times = {}
 RATE_LIMIT_SECONDS = 120
 
 
@@ -86,6 +86,25 @@ def _count_lines(path):
             return sum(1 for line in f if line.strip())
     except OSError:
         return 0
+
+
+def client_ip(request: Request):
+    real_ip = request.headers.get("x-real-ip")
+    if real_ip:
+        return real_ip.strip()
+    forwarded = request.headers.get("x-forwarded-for")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    if request.client:
+        return request.client.host
+    return "unknown"
+
+
+def prune_rate_limits(now):
+    cutoff = now - RATE_LIMIT_SECONDS
+    stale = [ip for ip, t in _last_generate_times.items() if t < cutoff]
+    for ip in stale:
+        del _last_generate_times[ip]
 
 
 def load_services():
@@ -150,13 +169,17 @@ def api_services():
 
 
 @app.post("/api/generate")
-async def api_generate(req: GenerateRequest):
-    global _last_generate_time
+async def api_generate(req: GenerateRequest, request: Request):
     now = time.time()
-    if now - _last_generate_time < RATE_LIMIT_SECONDS:
-        remaining = int(RATE_LIMIT_SECONDS - (now - _last_generate_time))
+    prune_rate_limits(now)
+    ip = client_ip(request)
+    last = _last_generate_times.get(ip, 0)
+    if now - last < RATE_LIMIT_SECONDS:
+        remaining = int(RATE_LIMIT_SECONDS - (now - last))
         raise HTTPException(429, f"Rate limit: wait {remaining}s")
-    _last_generate_time = now
+
+    if not req.services:
+        raise HTTPException(400, "No services selected")
 
     available = {s["name"] for s in load_services()}
     invalid = set(req.services) - available
@@ -167,10 +190,12 @@ async def api_generate(req: GenerateRequest):
     if req.format not in valid_formats:
         raise HTTPException(400, f"Unknown format: {req.format}")
 
+    _last_generate_times[ip] = now
+
     cidrs = collect_cidrs(req.services, include_ipv6=req.ipv6)
 
     list_name = "splitforge_all" if len(req.services) > 1 else f"splitforge_{req.services[0]}"
-    content = format_cidrs(cidrs, req.format, list_name)
+    content = format_cidrs(cidrs, req.format, list_name, include_ipv6=req.ipv6)
     ext = FILE_EXTENSIONS[req.format]
     ct = CONTENT_TYPES[req.format]
     date_str = datetime.now().strftime("%Y-%m-%d")

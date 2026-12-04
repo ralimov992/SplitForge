@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Update psb.txt — PSB (Promsvyazbank) IPv4 ranges (RIPEstat ASN + DNS).
+"""Update psb.txt — PSB (Promsvyazbank) IP ranges (RIPEstat ASN + DNS).
 
-Uses PJSC Promsvyazbank ASNs: AS42231 / AS42554 (PRSBM-AS), AS42758
-(PERVOBANK-AS), AS43095 (ROSCOSMOSBANK-NET; may be IPv4-empty). Shared
+PJSC Promsvyazbank ASNs: AS42231 / AS42554 (PRSBM-AS), AS42758
+(PERVOBANK-AS). AS43095 may be IPv4-empty. Expand brand hosts; covering
+prefixes (capped at /20) only for addresses outside these ASNs. Shared
 CDN/WAF ASNs are not pulled wholesale.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
@@ -19,13 +20,29 @@ from cidr_io import write_service_lists, add_network, add_address, resolve_host
 ASNS = ["AS42231", "AS42554", "AS42758", "AS43095"]
 HOSTS = [
     "psbank.ru", "www.psbank.ru", "ib.psbank.ru",
-    "psb.ru", "www.psb.ru",
+    "psb.ru", "www.psb.ru", "business.psbank.ru",
 ]
 DNS_SERVERS = ["8.8.8.8", ""]
 
 
 def resolve(host):
     return resolve_host(host, DNS_SERVERS)
+
+
+def covering_prefix(addr):
+    try:
+        data = json.loads(urllib.request.urlopen(
+            f"https://stat.ripe.net/data/network-info/data.json?resource={addr}", timeout=20).read())
+        prefix = data.get("data", {}).get("prefix")
+        if prefix:
+            net = ipaddress.ip_network(prefix, strict=False)
+            if net.version == 4 and net.prefixlen >= 20:
+                return str(net)
+            if net.version == 6 and net.prefixlen >= 32:
+                return str(net)
+    except Exception:
+        pass
+    return None
 
 
 v4 = set()
@@ -46,10 +63,30 @@ for asn in ASNS:
     except Exception:
         pass
 
-covered = list(v4) + list(v6)
+resolved = []
 for host in HOSTS:
     for addr in resolve(host):
-        add_address(v4, v6, addr, covered=covered)
+        resolved.append(addr)
+        try:
+            ip = ipaddress.ip_address(addr)
+            covered_now = list(v4) + list(v6)
+            if any(
+                ip.version == ipaddress.ip_network(c, strict=False).version
+                and ip in ipaddress.ip_network(c, strict=False)
+                for c in covered_now
+            ):
+                continue
+        except ValueError:
+            continue
+        prefix = covering_prefix(addr)
+        if prefix:
+            add_network(v4, v6, prefix)
+        else:
+            add_address(v4, v6, addr)
+
+covered = list(v4) + list(v6)
+for addr in resolved:
+    add_address(v4, v6, addr, covered=covered)
 
 if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)

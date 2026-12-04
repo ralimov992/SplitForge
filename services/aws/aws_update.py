@@ -30,4 +30,8 @@ for entry in data.get("ipv6_prefixes", []):
     except (ValueError, KeyError):
         pass
 
+# Merge adjacent/overlapping prefixes: same coverage, fewer lines
+v4 = [str(n) for n in ipaddress.collapse_addresses(ipaddress.ip_network(x) for x in v4)]
+v6 = [str(n) for n in ipaddress.collapse_addresses(ipaddress.ip_network(x) for x in v6)]
+
 write_service_lists(OUT, v4, v6=v6)

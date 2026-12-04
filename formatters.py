@@ -7,7 +7,7 @@ def format_amnezia(cidrs: list[str]) -> str:
     return json.dumps(entries, indent=2, ensure_ascii=False)
 
 
-def format_mikrotik(cidrs: list[str], list_name: str = "splitforge") -> str:
+def format_mikrotik(cidrs: list[str], list_name: str = "splitforge", include_ipv6=False):
     v4 = []
     v6 = []
     for c in cidrs:
@@ -21,7 +21,7 @@ def format_mikrotik(cidrs: list[str], list_name: str = "splitforge") -> str:
             v6.append(c)
 
     lines = []
-    if v4:
+    if include_ipv6:
         lines.extend([
             f'/ip firewall address-list remove [find list="{list_name}" dynamic=no];',
             ":delay 5s",
@@ -30,9 +30,7 @@ def format_mikrotik(cidrs: list[str], list_name: str = "splitforge") -> str:
         ])
         for c in v4:
             lines.append(f'add list={list_name} address={c} comment="splitforge"')
-    if v6:
-        if lines:
-            lines.append("")
+        lines.append("")
         lines.extend([
             f'/ipv6 firewall address-list remove [find list="{list_name}" dynamic=no];',
             ":delay 5s",
@@ -40,6 +38,15 @@ def format_mikrotik(cidrs: list[str], list_name: str = "splitforge") -> str:
             "/ipv6 firewall address-list",
         ])
         for c in v6:
+            lines.append(f'add list={list_name} address={c} comment="splitforge"')
+    else:
+        lines.extend([
+            f'/ip firewall address-list remove [find list="{list_name}" dynamic=no];',
+            ":delay 5s",
+            "",
+            "/ip firewall address-list",
+        ])
+        for c in v4:
             lines.append(f'add list={list_name} address={c} comment="splitforge"')
     return "\n".join(lines) + ("\n" if lines else "")
 
@@ -81,9 +88,9 @@ FILE_EXTENSIONS = {
 }
 
 
-def format_cidrs(cidrs: list[str], fmt: str, list_name: str = "splitforge") -> str:
+def format_cidrs(cidrs: list[str], fmt: str, list_name: str = "splitforge", include_ipv6=False):
     if fmt not in FORMATTERS:
         raise ValueError(f"Unknown format: {fmt}")
     if fmt == "mikrotik":
-        return format_mikrotik(cidrs, list_name)
+        return format_mikrotik(cidrs, list_name, include_ipv6=include_ipv6)
     return FORMATTERS[fmt](cidrs)
