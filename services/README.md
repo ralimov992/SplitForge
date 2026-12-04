@@ -2,6 +2,8 @@
 
 Каждый сервис — папка с текстовым списком CIDR (по одному на строку) и скриптом обновления. Формат выгрузки (Amnezia, MikroTik и т.д.) собирается на сервере при генерации.
 
+IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<name>.v6.txt`. Скрипты обновления собирают оба семейства (официальные фиды, RIPEstat, A/AAAA). В UI галочка «IPv6» выключена по умолчанию; без неё IPv6 из выгрузки вырезается.
+
 ## Принцип определения адресов
 
 Выбор метода зависит от того, **где размещён сервис**. Приоритет всегда один:
@@ -16,7 +18,7 @@
 |--------|----------|
 | AWS | `ip-ranges.amazonaws.com/ip-ranges.json` |
 | GCP | `gstatic.com/ipranges/cloud.json` |
-| Cloudflare | `cloudflare.com/ips-v4` |
+| Cloudflare | `cloudflare.com/ips-v4` + `ips-v6` |
 | GitHub | `api.github.com/meta` |
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress; клиентский UI — Cloudflare, см. ограничения) |
 | Telegram | `core.telegram.org/resources/cidr.txt` (fallback: встроенный список + RIPEstat AS62041/AS59930/AS44907; домен Telegram из РФ недоступен — нужен fallback) |
@@ -43,7 +45,7 @@
 
 ### Уровень 3. DNS-резолвинг
 
-Сервис размещён на чужой инфраструктуре (за CDN). Хостинг определяется по заголовкам ответа (`Server: cloudflare`) и CNAME-записям (`aliyun...alb`, `vercel-dns` и т.д.). Резолвим домены через `dig @8.8.8.8` (с fallback на системный резолвер) и получаем точечные `/32`:
+Сервис размещён на чужой инфраструктуре (за CDN). Хостинг определяется по заголовкам ответа (`Server: cloudflare`) и CNAME-записям (`aliyun...alb`, `vercel-dns` и т.д.). Резолвим домены через `dig @8.8.8.8` A и AAAA (с fallback на системный резолвер) и получаем точечные `/32` / `/128`:
 
 | Сервис | Хостинг | Домены |
 |--------|---------|--------|

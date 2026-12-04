@@ -77,6 +77,15 @@ RATE_LIMIT_SECONDS = 120
 class GenerateRequest(BaseModel):
     services: list[str]
     format: str
+    ipv6: bool = False
+
+
+def _count_lines(path):
+    try:
+        with open(path) as f:
+            return sum(1 for line in f if line.strip())
+    except OSError:
+        return 0
 
 
 def client_ip(request: Request):
@@ -109,19 +118,49 @@ def load_services():
         if not os.path.isdir(dp):
             continue
         lf = os.path.join(dp, f"{d}.txt")
-        if os.path.exists(lf):
-            try:
-                with open(lf) as f:
-                    count = sum(1 for line in f if line.strip())
-                label = LABEL_OVERRIDES.get(d, d.replace("_", " ").replace("-", " ").title())
-                result.append({"name": d, "label": label, "count": count})
-            except OSError:
-                pass
+        v6f = os.path.join(dp, f"{d}.v6.txt")
+        if os.path.exists(lf) or os.path.exists(v6f):
+            label = LABEL_OVERRIDES.get(d, d.replace("_", " ").replace("-", " ").title())
+            result.append({
+                "name": d,
+                "label": label,
+                "count": _count_lines(lf) if os.path.exists(lf) else 0,
+                "count_v6": _count_lines(v6f) if os.path.exists(v6f) else 0,
+            })
     return result
 
 
-def get_list_path(service_name: str):
-    return os.path.join(SERVICES_DIR, service_name, f"{service_name}.txt")
+def get_list_path(service_name: str, ipv6=False):
+    suffix = ".v6.txt" if ipv6 else ".txt"
+    return os.path.join(SERVICES_DIR, service_name, f"{service_name}{suffix}")
+
+
+def collect_cidrs(services, include_ipv6=False):
+    seen = {}
+    files = []
+    for svc in services:
+        files.append(get_list_path(svc, ipv6=False))
+        if include_ipv6:
+            files.append(get_list_path(svc, ipv6=True))
+    for lf in files:
+        if not os.path.exists(lf):
+            continue
+        with open(lf) as f:
+            for line in f:
+                cidr = line.strip()
+                if not cidr:
+                    continue
+                try:
+                    net = ipaddress.ip_network(cidr, strict=False)
+                    key = str(net)
+                except ValueError:
+                    continue
+                if key not in seen and validate_cidr(key):
+                    seen[key] = key
+    return sorted(
+        seen.keys(),
+        key=lambda x: (ipaddress.ip_network(x).version, ipaddress.ip_network(x)),
+    )
 
 
 @app.get("/api/services")
@@ -153,28 +192,10 @@ async def api_generate(req: GenerateRequest, request: Request):
 
     _last_generate_times[ip] = now
 
-    seen = {}
-    for svc in req.services:
-        lf = get_list_path(svc)
-        if not os.path.exists(lf):
-            continue
-        with open(lf) as f:
-            for line in f:
-                cidr = line.strip()
-                if not cidr:
-                    continue
-                try:
-                    net = ipaddress.ip_network(cidr, strict=False)
-                    key = str(net)
-                except ValueError:
-                    continue
-                if key not in seen and validate_cidr(key):
-                    seen[key] = key
-
-    cidrs = sorted(seen.keys(), key=lambda x: ipaddress.ip_network(x))
+    cidrs = collect_cidrs(req.services, include_ipv6=req.ipv6)
 
     list_name = "splitforge_all" if len(req.services) > 1 else f"splitforge_{req.services[0]}"
-    content = format_cidrs(cidrs, req.format, list_name)
+    content = format_cidrs(cidrs, req.format, list_name, include_ipv6=req.ipv6)
     ext = FILE_EXTENSIONS[req.format]
     ct = CONTENT_TYPES[req.format]
     date_str = datetime.now().strftime("%Y-%m-%d")

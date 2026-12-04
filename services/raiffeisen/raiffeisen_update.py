@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Update raiffeisen.txt — Raiffeisenbank Russia IPv4 ranges (RIPEstat ASN + DNS).
+"""Update raiffeisen.txt — Raiffeisenbank Russia IP ranges (RIPEstat ASN + DNS).
 
 AS31174 (RBRU-AS / AO RAIFFEISENBANK) is bank-owned and announces only three
 IPv4 prefixes — the short list is expected. Expand brand hosts; covering
@@ -12,6 +12,11 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "raiffeisen.txt")
 OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 
+_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from cidr_io import write_service_lists, add_network, add_address, resolve_host
+
 ASNS = ["AS31174"]
 HOSTS = [
     "raiffeisen.ru", "www.raiffeisen.ru", "online.raiffeisen.ru",
@@ -21,26 +26,7 @@ DNS_SERVERS = ["8.8.8.8", ""]
 
 
 def resolve(host):
-    for server in DNS_SERVERS:
-        cmd = ["dig", "+short", "+time=2", "+tries=1", host]
-        if server:
-            cmd.append(f"@{server}")
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
-            v4 = []
-            for line in r.stdout.split("\n"):
-                a = line.strip().rstrip(".")
-                try:
-                    ip = ipaddress.ip_address(a)
-                    if ip.version == 4:
-                        v4.append(str(ip))
-                except ValueError:
-                    pass
-            if v4:
-                return v4
-        except Exception:
-            pass
-    return []
+    return resolve_host(host, DNS_SERVERS)
 
 
 def covering_prefix(addr):
@@ -52,12 +38,15 @@ def covering_prefix(addr):
             net = ipaddress.ip_network(prefix, strict=False)
             if net.version == 4 and net.prefixlen >= 20:
                 return str(net)
+            if net.version == 6 and net.prefixlen >= 32:
+                return str(net)
     except Exception:
         pass
     return None
 
 
 v4 = set()
+v6 = set()
 for asn in ASNS:
     try:
         data = json.loads(urllib.request.urlopen(
@@ -67,6 +56,8 @@ for asn in ASNS:
                 net = ipaddress.ip_network(p["prefix"], strict=False)
                 if net.version == 4:
                     v4.add(str(net))
+                else:
+                    v6.add(str(net))
             except (ValueError, KeyError):
                 pass
     except Exception:
@@ -78,30 +69,27 @@ for host in HOSTS:
         resolved.append(addr)
         try:
             ip = ipaddress.ip_address(addr)
-            if any(ip in ipaddress.ip_network(c, strict=False) for c in list(v4)):
+            covered_now = list(v4) + list(v6)
+            if any(
+                ip.version == ipaddress.ip_network(c, strict=False).version
+                and ip in ipaddress.ip_network(c, strict=False)
+                for c in covered_now
+            ):
                 continue
         except ValueError:
             continue
         prefix = covering_prefix(addr)
         if prefix:
-            v4.add(prefix)
+            add_network(v4, v6, prefix)
         else:
-            v4.add(f"{addr}/32")
+            add_address(v4, v6, addr)
 
-covered = list(v4)
+covered = list(v4) + list(v6)
 for addr in resolved:
-    try:
-        ip = ipaddress.ip_address(addr)
-        if not any(ip in ipaddress.ip_network(c, strict=False) for c in covered):
-            v4.add(f"{addr}/32")
-    except ValueError:
-        pass
+    add_address(v4, v6, addr, covered=covered)
 
-if not v4:
+if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
     sys.exit(1)
 
-with open(OUT, "w") as f:
-    f.write("\n".join(sorted(v4, key=lambda x: ipaddress.ip_network(x))) + "\n")
-
-print(f"Updated {OUT}: {len(v4)} IPv4 ranges")
+write_service_lists(OUT, v4, v6=v6)
