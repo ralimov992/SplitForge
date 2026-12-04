@@ -21,7 +21,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Cloudflare | `www.cloudflare.com/ips-v4` + `ips-v6` (plain text; fallback = снимок фида 2026-12-04). В UI — группа CDN |
 | CloudFront | `ip-ranges.amazonaws.com/ip-ranges.json`, только `service=CLOUDFRONT` (не весь AWS). Группа CDN |
 | Fastly | `api.fastly.com/public-ip-list` (`addresses` / `ipv6_addresses`). Группа CDN |
-| Akamai | Origin IP ACL CIDR: `techdocs.akamai.com/property-manager/pdfs/akamai_ipv{4,6}_CIDRs.txt`; fallback — RIPEstat AS20940/AS16625. Группа CDN |
+| Akamai | RIPEstat AS20940/AS16625 (клиентские edge) + Origin IP ACL CIDR `techdocs.akamai.com/property-manager/pdfs/akamai_ipv{4,6}_CIDRs.txt` (это egress к origin, сам по себе не покрывает edge). Группа CDN |
 | BunnyCDN | `bunnycdn.com/api/system/edgeserverlist` + `/IPv6` (JSON array of edge IPs → `/32`/`/128`). Группа CDN |
 | GitHub | `api.github.com/meta` (ключи `api`/`web`/`git`/`hooks`/`pages`/`importer`/`github_enterprise_importer` + DNS Copilot; не весь meta) |
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress `ipv4Prefix`/`ipv6Prefix`) + Cloudflare client `162.159.128.0/17` + DNS (см. ограничения) |
