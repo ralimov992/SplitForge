@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Update sovcombank.txt — Sovcombank IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses PJSC Sovcombank / Sovkombank ASNs under ORG-LI20-RIPE, including
-AS197258 (primary), AS209973, AS51136 (HCFBank), and legacy registrations
-that may currently announce zero IPv4. Shared CDN/WAF ASNs are not pulled.
+Uses PJSC Sovcombank / Sovkombank ASNs that still announce under
+ORG-LI20-RIPE: AS197258 (primary), AS209973, AS51136 (HCFBank).
+Silent registrations removed 2026-12-05 (0 RIPEstat announced-prefixes):
+AS199463, AS34155, AS34336, AS43600, AS44165, AS49241.
+Shared CDN/WAF ASNs are not pulled.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -17,8 +19,7 @@ if _ROOT not in sys.path:
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
 ASNS = [
-    "AS197258", "AS209973", "AS51136", "AS199463",
-    "AS34155", "AS34336", "AS43600", "AS44165", "AS49241",
+    "AS197258", "AS209973", "AS51136",
 ]
 HOSTS = [
     "sovcombank.ru", "www.sovcombank.ru",
