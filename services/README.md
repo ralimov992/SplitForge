@@ -21,7 +21,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Cloudflare | `www.cloudflare.com/ips-v4` + `ips-v6` (plain text; fallback = снимок фида 2026-12-04). В UI — группа CDN |
 | CloudFront | `ip-ranges.amazonaws.com/ip-ranges.json`, только `service=CLOUDFRONT` (не весь AWS). Группа CDN |
 | Fastly | `api.fastly.com/public-ip-list` (`addresses` / `ipv6_addresses`). Группа CDN |
-| Akamai | RIPEstat AS20940/AS16625 (клиентские edge) + Origin IP ACL CIDR `techdocs.akamai.com/property-manager/pdfs/akamai_ipv{4,6}_CIDRs.txt` (это egress к origin, сам по себе не покрывает edge). Группа CDN |
+| Akamai | **Inbound:** RIPEstat AS20940/AS16625 (клиентские edge). Origin IP ACL `techdocs…/akamai_ipv{4,6}_CIDRs.txt` — короткий egress-to-origin allowlist (широкие агрегаты), не полный edge-инвентарь; аудит shrink сравнивает ASN, не этот фид. Группа CDN |
 | BunnyCDN | `bunnycdn.com/api/system/edgeserverlist` + `/IPv6` (JSON array of edge IPs → `/32`/`/128`). Группа CDN |
 | GitHub | `api.github.com/meta` (ключи `api`/`web`/`git`/`hooks`/`pages`/`importer`/`github_enterprise_importer` + DNS Copilot; не весь meta) |
 | Discord | `cdn.discordapp.com/ipranges/discord.json` (egress `ipv4Prefix`/`ipv6Prefix`) + Cloudflare client `162.159.128.0/17` + DNS (см. ограничения) |
@@ -54,7 +54,7 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Alfa-Bank | AS15632 | |
 | Avito | AS201012 | |
 | Beeline | AS16345, AS29125, AS57363 | AS57363 = CDNvideo affiliate (не SOVAM AS3216) |
-| CDEK | AS42524, AS202250, AS210787, AS212211, AS212214 | |
+| CDEK | AS42524, AS202250, AS210787, AS212211 | AS212214 silent (0 prefixes) — removed 2026-12-05 |
 | Citilink | AS206904 | |
 | 2GIS | AS197482 | |
 | DNS Shop | AS57898 | |
@@ -72,19 +72,19 @@ IPv4 хранится в `<name>.txt`, IPv6 — в опциональном `<na
 | Okko | AS211609 | |
 | Ozon | AS44386 | |
 | Почта России | AS49002 | |
-| PSB | AS42231, AS42554, AS42758, AS43095 | Короткий список ожидаем: 4 IPv4 в RIPEstat (AS43095 пуст) — `docs/audit/44-short-lists.md` |
+| PSB | AS42231, AS42554, AS42758 | AS43095 silent — removed 2026-12-05; короткий список ожидаем — `docs/audit/44-short-lists.md` |
 | Raiffeisen RU | AS31174 | Короткий список ожидаем: AS31174 announced-prefixes = 3 IPv4 — `docs/audit/44-short-lists.md` |
 | Rosbank | AS12686 | Сейчас holder TBANK (общий ASN с T-Bank) |
 | Rostelecom | AS8342, AS34879 | RTComm + NGENIX/CCT CDN; не AS12389 last-mile |
 | Rutube | AS207353 | Ruform (владелец Rutube) |
-| Sber | AS35237, AS33844, AS43396, AS44408, AS45000, AS47457, AS48826, AS58112, AS60122, AS205161 | |
+| Sber | AS35237, AS43396, AS44408, AS45000, AS47457, AS60122, AS205161 | AS33844/48826/58112 silent — removed 2026-12-05 |
 | SFR / СФР | AS34851, AS199922 | Короткий список ожидаем: 2 ASN-префикса + covering sso — `docs/audit/44-short-lists.md` |
-| Sovcombank | AS197258, AS209973, AS51136, AS199463, AS34155, AS34336, AS43600, AS44165, AS49241 | |
+| Sovcombank | AS197258, AS209973, AS51136 | Silent ASNs (AS199463/34155/34336/43600/44165/49241) — removed 2026-12-05 |
 | T-Bank | AS43399, AS12686, AS28712 | |
-| Tele2 | AS12958, AS15378, AS34287, AS41330, AS41592, AS42437, AS48092, AS48190 | T2 Mobile |
+| Tele2 | AS12958, AS15378, AS34287, AS41330, AS42437, AS48092, AS48190 | T2 Mobile; AS41592 silent — removed 2026-12-05 |
 | Vkusvill | AS213506 | |
-| VTB | AS24823, AS41551, AS60702, AS41226, AS41430, AS34662, AS45003, AS51418, AS216062 | |
-| Wildberries | AS57073, AS49053, AS201512, AS213105, AS201513, AS211517, AS215070 | |
+| VTB | AS24823, AS41551, AS60702, AS41226, AS41430 | AS34662/45003/51418/216062 silent — removed 2026-12-05 |
+| Wildberries | AS57073, AS201512, AS213105, AS201513, AS211517, AS215070 | AS49053 silent — removed 2026-12-05 |
 | X5 | AS44704, AS198027 | |
 | Booking.com | AS43996, AS202196 | + DNS covering ≤ /20 (IPv6 ≤ /48; www/secure на CloudFront; весь AWS не берём) |
 

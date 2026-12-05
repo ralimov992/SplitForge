@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Update tele2.txt — t2 / Tele2 (T2 Mobile LLC) IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses all aut-num under ORG-MCC1-RIPE (T2 Mobile LLC): AS12958, AS15378,
-AS34287, AS41330, AS41592, AS42437, AS48092, AS48190. Aggregate space is
-modest (~0.3M addresses) — not a wholesale dump of RU internet — so the full
-operator org set is included (regional mobile + content-adjacent peering).
+Uses aut-num under ORG-MCC1-RIPE (T2 Mobile LLC) that still announce:
+AS12958, AS15378, AS34287, AS41330, AS42437, AS48092, AS48190. AS41592
+(BWCCJSC-AS) announces 0 prefixes (RIPEstat 2026-12-05) — dropped from ASNS.
+Aggregate space is modest — not a wholesale dump of RU internet.
 
 Brand sites (t2.ru / tele2.ru) currently resolve on NGENIX (AS34879); those
 IPs are added as DNS /32 here. Shared third-party CDN ASNs are not pulled.
@@ -22,7 +22,7 @@ from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
 ASNS = [
     "AS12958", "AS15378", "AS34287", "AS41330",
-    "AS41592", "AS42437", "AS48092", "AS48190",
+    "AS42437", "AS48092", "AS48190",
 ]
 HOSTS = [
     "t2.ru", "www.t2.ru", "tele2.ru", "www.tele2.ru",

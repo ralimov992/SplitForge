@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Update cdek.txt — CDEK delivery IPv4 ranges (RIPEstat ASN + DNS).
 
-Uses CDEK-Global LLC ASNs: AS42524, AS202250, AS210787, AS212211, AS212214.
+Uses CDEK-Global LLC ASNs: AS42524, AS202250, AS210787, AS212211.
+AS212214 (CDEK2-AS) announces 0 prefixes (RIPEstat 2026-12-05) — dropped.
 Shared CDN ASNs are not pulled wholesale; brand hosts on CDN land as DNS /32.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
@@ -15,7 +16,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-ASNS = ["AS42524", "AS202250", "AS210787", "AS212211", "AS212214"]
+ASNS = ["AS42524", "AS202250", "AS210787", "AS212211"]
 HOSTS = [
     "cdek.ru", "www.cdek.ru", "lk.cdek.ru",
     "cdek.shopping", "ad-cdek.ru",
