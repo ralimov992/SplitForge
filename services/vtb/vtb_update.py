@@ -11,9 +11,10 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
+# Silent ASNs removed 2026-12-05 (0 RIPEstat announced-prefixes):
+# AS34662, AS45003, AS51418, AS216062.
 ASNS = [
     "AS24823", "AS41551", "AS60702", "AS41226", "AS41430",
-    "AS34662", "AS45003", "AS51418", "AS216062",
 ]
 HOSTS = ["vtb.ru", "www.vtb.ru", "online.vtb.ru", "telebank.vtb.ru"]
 DNS_SERVERS = ["8.8.8.8", ""]

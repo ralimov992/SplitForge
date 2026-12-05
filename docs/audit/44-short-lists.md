@@ -22,7 +22,7 @@ issue: 44
 | raiffeisen | 3 | ожидаем | AS31174 announced-prefixes = ровно 3 IPv4; DNS внутри ASN |
 | sfr | 3 | ожидаем | AS34851+AS199922 = 2 префикса + covering `/32` для `sso.sfr.gov.ru` (AS12389); чужой ASN не дампим |
 | claude | 4 | ожидаем | docs → `KNOWN` (inbound+outbound); HTML не парсится; collapse `/21`+`/23` → 3 IPv4 + IPv6 при прогоне (#46) |
-| psb | 4 | ожидаем | AS42231/42554/42758 = 4 IPv4; AS43095 пуст; DNS внутри ASN |
+| psb | 4 | ожидаем | AS42231/42554/42758 = 4 IPv4; AS43095 silent removed 2026-12-05 (#69); DNS внутри ASN |
 | reddit | 4 | ожидаем | Fastly anycast covering `/22` ×4; все DNS A покрыты; весь Fastly/AS54113 не берём |
 
 ## Таблица аудита

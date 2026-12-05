@@ -4,8 +4,8 @@
 Enterprise network docs publish domain patterns / host allowlists, not a
 client inbound CIDR JSON:
 https://cursor.com/docs/enterprise/network-configuration
-Verified 2026-12-04 (#43). Docs explicitly prefer domain allowlisting because
-IPs change (AWS ALB / Global Accelerator).
+Verified 2026-12-05 (#69 / #43). Docs explicitly prefer domain allowlisting
+because IPs change (AWS ALB / Global Accelerator).
 
 `cursor.com/docs/ips.json` is Cloud Agents / gitEgressProxy **egress** — not
 used for split-tunnel inbound (same class as Discord/OpenAI egress feeds).

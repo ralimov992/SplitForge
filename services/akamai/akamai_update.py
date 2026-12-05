@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Update akamai.txt / akamai.v6.txt — Akamai CDN edge ranges.
 
-Primary: RIPEstat announced-prefixes for core Akamai CDN ASNs (AS20940,
-AS16625) after as-overview confirmation. These carry client-facing edges.
-Also merged: Akamai Origin IP ACL CIDR lists (property-manager pdfs). That
-list is the address space edges use to reach origins (egress), so on its
-own it is not enough for split tunneling.
+Primary inbound source: RIPEstat announced-prefixes for core Akamai CDN ASNs
+(AS20940, AS16625) after as-overview confirmation. These carry client-facing
+edges used for split tunneling.
+
+Optional merge: Akamai Origin IP ACL CIDR lists (property-manager txt under
+techdocs). That feed is intentionally short (a handful of wide aggregates for
+origin allowlists / egress from edges to customer origins). It is not a full
+edge inventory and must not be treated as the sole source — a size compare of
+that feed against the ASN-derived on-disk list is a false shrink alarm.
 """
 import json
 import os
@@ -21,6 +25,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network
 
+# Origin ACL (egress-to-origin); short by design — supplementary only.
 V4_URL = "https://techdocs.akamai.com/property-manager/pdfs/akamai_ipv4_CIDRs.txt"
 V6_URL = "https://techdocs.akamai.com/property-manager/pdfs/akamai_ipv6_CIDRs.txt"
 ASNS = ["AS20940", "AS16625"]
@@ -50,20 +55,16 @@ def ripe_prefixes(asn):
 
 v4 = set()
 v6 = set()
-v4_ok = False
-v6_ok = False
 
 try:
     for cidr in fetch_lines(V4_URL):
-        if add_network(v4, v6, cidr):
-            v4_ok = True
+        add_network(v4, v6, cidr)
 except Exception as e:
     print(f"Warning: Akamai IPv4 Origin IP ACL feed failed: {e}", file=sys.stderr)
 
 try:
     for cidr in fetch_lines(V6_URL):
-        if add_network(v4, v6, cidr):
-            v6_ok = True
+        add_network(v4, v6, cidr)
 except Exception as e:
     print(f"Warning: Akamai IPv6 Origin IP ACL feed failed: {e}", file=sys.stderr)
 

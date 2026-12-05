@@ -11,9 +11,11 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
+# Silent ASNs removed 2026-12-05 (0 RIPEstat announced-prefixes):
+# AS33844, AS48826, AS58112.
 ASNS = [
-    "AS35237", "AS33844", "AS43396", "AS44408", "AS45000",
-    "AS47457", "AS48826", "AS58112", "AS60122", "AS205161",
+    "AS35237", "AS43396", "AS44408", "AS45000",
+    "AS47457", "AS60122", "AS205161",
 ]
 HOSTS = [
     "sberbank.ru", "www.sberbank.ru", "online.sberbank.ru",

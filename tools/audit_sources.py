@@ -156,7 +156,6 @@ EXPECTED_HOLDERS = {
     "AS202250": ["cdek"],
     "AS210787": ["cdek"],
     "AS212211": ["cdek"],
-    "AS212214": ["cdek"],
     "AS206904": ["citilink"],
     "AS197482": ["dgis", "doublegis"],
     "AS14061": ["digitalocean"],
@@ -192,20 +191,16 @@ EXPECTED_HOLDERS = {
     "AS42231": ["promsvyaz", "psb"],
     "AS42554": ["promsvyaz", "psb"],
     "AS42758": ["promsvyaz", "psb"],
-    "AS43095": ["promsvyaz", "psb"],
     "AS31174": ["raiffeisen"],
     "AS12686": ["tbank", "rosbank", "tb"],
     "AS8342": ["rtcomm", "rostelecom"],
     "AS34879": ["cct", "ngenix"],
     "AS207353": ["ruform", "rutube"],
     "AS35237": ["sber"],
-    "AS33844": ["sber"],
     "AS43396": ["sber"],
     "AS44408": ["sber"],
     "AS45000": ["sber"],
     "AS47457": ["sber"],
-    "AS48826": ["sber"],
-    "AS58112": ["sber"],
     "AS60122": ["sber"],
     "AS205161": ["sber"],
     "AS34851": ["pension", "social", "sfr"],
@@ -213,12 +208,6 @@ EXPECTED_HOLDERS = {
     "AS197258": ["sovkom", "sovcombank"],
     "AS209973": ["sovkom", "sovcombank"],
     "AS51136": ["sovkom", "sovcombank"],
-    "AS199463": ["sovkom", "sovcombank"],
-    "AS34155": ["sovkom", "sovcombank"],
-    "AS34336": ["sovkom", "sovcombank"],
-    "AS43600": ["sovkom", "sovcombank"],
-    "AS44165": ["sovkom", "sovcombank"],
-    "AS49241": ["sovkom", "sovcombank"],
     "AS32590": ["valve"],
     "AS43399": ["tbank", "tb"],
     "AS28712": ["tbank", "tb"],
@@ -226,7 +215,6 @@ EXPECTED_HOLDERS = {
     "AS15378": ["t2", "tele2", "mobile"],
     "AS34287": ["t2", "tele2", "mobile"],
     "AS41330": ["t2", "tele2", "mobile"],
-    "AS41592": ["t2", "tele2", "mobile"],
     "AS42437": ["t2", "tele2", "mobile"],
     "AS48092": ["t2", "tele2", "mobile"],
     "AS48190": ["t2", "tele2", "mobile"],
@@ -244,13 +232,8 @@ EXPECTED_HOLDERS = {
     "AS60702": ["vtb"],
     "AS41226": ["vtb"],
     "AS41430": ["vtb"],
-    "AS34662": ["vtb"],
-    "AS45003": ["vtb"],
-    "AS51418": ["vtb"],
-    "AS216062": ["vtb"],
     "AS14907": ["wikimedia", "wikipedia"],
     "AS57073": ["wildberries"],
-    "AS49053": ["wildberries"],
     "AS201512": ["wildberries"],
     "AS213105": ["wildberries"],
     "AS201513": ["wildberries"],
@@ -494,16 +477,24 @@ def feed_bunnycdn(_service):
 
 
 def feed_akamai(_service):
-    urls = (
-        "https://techdocs.akamai.com/property-manager/pdfs/akamai_ipv4_CIDRs.txt",
-        "https://techdocs.akamai.com/property-manager/pdfs/akamai_ipv6_CIDRs.txt",
-    )
+    # Inbound edge coverage comes from RIPEstat AS20940/AS16625 (same as
+    # akamai_update.py). The Origin IP ACL text files under techdocs are
+    # egress-to-origin allowlists: intentionally few wide prefixes, so they
+    # must not be compared to the on-disk ASN-derived list (false shrink).
+    asns = ("AS20940", "AS16625")
     total = 0
+    urls = []
     last_status = 200
-    for url in urls:
-        status, body = http_get(url)
+    for asn in asns:
+        url = (
+            "https://stat.ripe.net/data/announced-prefixes/data.json"
+            f"?resource={asn}"
+        )
+        status, body = http_get(url, timeout=60)
         last_status = status
-        total += len(parse_cidr_lines(body.decode("utf-8", errors="replace")))
+        data = json.loads(body)
+        total += len((data.get("data") or {}).get("prefixes") or [])
+        urls.append(url)
     return last_status, total, " + ".join(urls)
 
 
