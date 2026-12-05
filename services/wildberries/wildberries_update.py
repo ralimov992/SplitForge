@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Update wildberries.txt — Wildberries / WB IPv4 ranges (RIPEstat ASN + DNS).
 
-Covers LLC Wildberries ASNs: AS57073 (main), AS49053 (WB-TECH), AS201512
-(company CDN), AS213105 (eApteka), plus regional AS201513 (KZ), AS211517 (GE),
-AS215070 (BY). Wholesale third-party CDNs (ServicePipe, Cloudflare, etc.) are
-not pulled; brand hosts outside these ASNs are added as DNS /32.
+Covers LLC Wildberries ASNs: AS57073 (main), AS201512 (company CDN),
+AS213105 (eApteka), plus regional AS201513 (KZ), AS211517 (GE), AS215070 (BY).
+AS49053 (WB-TECH) announces 0 prefixes (RIPEstat 2026-12-05) — dropped.
+Wholesale third-party CDNs (ServicePipe, Cloudflare, etc.) are not pulled;
+brand hosts outside these ASNs are added as DNS /32.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -18,7 +19,7 @@ if _ROOT not in sys.path:
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
 ASNS = [
-    "AS57073", "AS49053", "AS201512", "AS213105",
+    "AS57073", "AS201512", "AS213105",
     "AS201513", "AS211517", "AS215070",
 ]
 HOSTS = [

@@ -2,9 +2,10 @@
 """Update psb.txt — PSB (Promsvyazbank) IP ranges (RIPEstat ASN + DNS).
 
 PJSC Promsvyazbank ASNs: AS42231 / AS42554 (PRSBM-AS), AS42758
-(PERVOBANK-AS). AS43095 may be IPv4-empty. Expand brand hosts; covering
-prefixes (capped at /20) only for addresses outside these ASNs. Shared
-CDN/WAF ASNs are not pulled wholesale.
+(PERVOBANK-AS). AS43095 (ROSCOSMOSBANK-NET) announces 0 prefixes
+(RIPEstat 2026-12-05) — dropped. Expand brand hosts; covering prefixes
+(capped at /20) only for addresses outside these ASNs. Shared CDN/WAF
+ASNs are not pulled wholesale.
 """
 import json, urllib.request, ipaddress, os, sys, subprocess
 
@@ -17,7 +18,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host, covering_prefix
 
-ASNS = ["AS42231", "AS42554", "AS42758", "AS43095"]
+ASNS = ["AS42231", "AS42554", "AS42758"]
 HOSTS = [
     "psbank.ru", "www.psbank.ru", "ib.psbank.ru",
     "psb.ru", "www.psb.ru", "business.psbank.ru",
