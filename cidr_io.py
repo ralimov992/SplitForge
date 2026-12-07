@@ -83,8 +83,12 @@ def _reject_sharp_shrink(path, new_cidrs, family):
     # A dimension trips only when it both shrank and lost old networks:
     # DNS rotation (same size, new IPs) and consolidation (fewer lines,
     # nothing lost) both pass.
+    # The line check also needs the address space not to have grown: CDN
+    # edges (e.g. CloudFront IPv6 for huggingface) rotate into fewer, wider
+    # prefixes, which is not a loss.
     lines_bad = (len(new_nets) < len(old_nets) * MIN_LIST_RATIO
-                 and lost_lines > len(old_nets) * max_loss)
+                 and lost_lines > len(old_nets) * max_loss
+                 and new_cov < old_cov)
     cov_bad = (new_cov < old_cov * MIN_LIST_RATIO
                and lost_cov > old_cov * max_loss)
     if not lines_bad and not cov_bad:
