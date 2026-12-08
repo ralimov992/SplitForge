@@ -48,7 +48,7 @@ SplitForge generates CIDR lists for VPN split tunneling. Users pick services via
 | CI/CD | GitHub Actions (daily update scripts) |
 | Container | Docker / docker-compose |
 | Reverse proxy | Nginx + Let's Encrypt |
-| VPS | <hosting> |
+| VPS | Linux VPS |
 
 ## Project Structure
 
@@ -129,7 +129,7 @@ Each service lives in `services/<name>/` with these files:
 
 ## Source of Services
 
-Services are migrated from the Obsidian vault at `<private-notes>\Обновление списков\Сервисы\`. That vault remains the **primary** reference. When migrating:
+Services were originally migrated from the author's private notes. When adding a service:
 
 1. Copy the service folder.
 2. Rename hyphens to underscores: `youtube-update.py` → `youtube_update.py`.
@@ -190,28 +190,16 @@ Font: Inter or `ui-sans-serif`.
 - `services/` directory is mounted as a volume for live data.
 - Nginx runs on the host, not inside the container.
 
-## Deployment (server test stand)
+## Deployment
 
-Live since 2026-09-17.
-
-| Item | Value |
-|------|-------|
-| Host | `<host>` (<hosting>), IPv4 `<server-ip>`, IPv6 `<server-ipv6>` |
-| App path | `<app-home>/apps/SplitForge`, ops user `<ops-user>` |
-| Deployed branch | `main` |
-| Container | `splitforge` (docker compose, `restart: unless-stopped`), bound to `127.0.0.1:8000` only |
-| Reverse proxy | nginx on the host: `splitforge.ralimov.space` and `sf.ralimov.space` → `127.0.0.1:8000`; Let's Encrypt via `certbot.timer` |
-| Firewall | ufw: deny incoming by default; OpenSSH + Nginx Full allowed |
-| Data sync | `splitforge-data-sync.timer` (systemd, hourly at `:20`) → `services/` refreshed from `origin/main` |
-| Data sync auth | read-only deploy key `<app-home>/.ssh/<deploy-key>`, ssh alias `<ssh-alias>` |
-| Data sync log | `<app-home>/logs/splitforge-data-sync.log`; applied revision in `<app-home>/apps/.splitforge-data-rev` |
+The app is deployed from `main`: nginx on the host proxies to the container bound to `127.0.0.1:8000`. Host details live outside the repo.
 
 **Data and code are deployed separately — do not mix them:**
 
 - **Data** (`services/*.txt`) refreshes itself every hour. No restart is needed: `services/` is a bind mount and the app reads the files per request.
 - **Code** is never touched by the timer. A code release is a manual step in the app path: `git pull --ff-only origin main`, then `docker compose up -d --build`. Until that runs, the container keeps the image built from the previously deployed commit.
 
-The stand holds no secrets: no `.env`, no tokens, and the only key is the read-only deploy key on the host.
+The stand holds no secrets: no `.env`, no tokens, and the only key is a read-only deploy key on the host.
 
 ## Git
 
@@ -227,7 +215,3 @@ The stand holds no secrets: no `.env`, no tokens, and the only key is the read-o
 - No API keys or tokens in the repo.
 - No user data collection.
 - Rate limiting is IP-based, ephemeral, in-memory only.
-
-## Source Reference
-
-The Obsidian vault notes at `<private-notes>\` contain the full implementation plan, design specs, and service reference. Consult them when working on SplitForge, but keep this repo self-contained for deployment.
