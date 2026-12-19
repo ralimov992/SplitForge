@@ -2,7 +2,7 @@
 """Update claude.txt — Anthropic / Claude IP ranges (official docs + DNS).
 
 Official source: https://platform.claude.com/docs/en/api/ip-addresses
-Docs are not scraped — ranges are copied into KNOWN (verified 2026-12-08).
+Docs are not scraped — ranges are copied into KNOWN (verified 2026-12-09).
 Inbound IPv4: 160.79.104.0/23, 153.61.224.0/22
 Inbound IPv6: 2607:6bc0::/48
 Outbound IPv4: 160.79.104.0/21, 153.61.208.0/20
@@ -21,7 +21,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 from cidr_io import write_service_lists, add_network, add_address, resolve_host
 
-# From Anthropic platform docs (inbound + outbound); last verified 2026-12-08
+# From Anthropic platform docs (inbound + outbound); last verified 2026-12-09
 KNOWN = [
     "160.79.104.0/23",   # inbound IPv4
     "153.61.224.0/22",   # inbound IPv4
