@@ -161,7 +161,7 @@ Services were originally migrated from the author's private notes. When adding a
 
 ## Rate Limiting
 
-One generation request per 2 minutes. In-memory, no database.
+Up to 10 generation requests per 60-second sliding window per client IP (`RATE_LIMIT_REQUESTS` / `RATE_LIMIT_WINDOW` in `app.py`). In-memory, no database.
 
 ## Design
 

@@ -1,6 +1,7 @@
 import ipaddress
 import os
 import time
+from collections import deque
 from datetime import datetime
 
 from fastapi import FastAPI, HTTPException, Request
@@ -76,8 +77,10 @@ LABEL_OVERRIDES = {
     "raiffeisen": "Raiffeisen",
 }
 
-_last_generate_times = {}
-RATE_LIMIT_SECONDS = 120
+# Per-IP sliding window: at most RATE_LIMIT_REQUESTS generations per RATE_LIMIT_WINDOW seconds (#84).
+_generate_history: dict[str, deque] = {}
+RATE_LIMIT_REQUESTS = 10
+RATE_LIMIT_WINDOW = 60
 
 
 class GenerateRequest(BaseModel):
@@ -107,10 +110,23 @@ def client_ip(request: Request):
 
 
 def prune_rate_limits(now):
-    cutoff = now - RATE_LIMIT_SECONDS
-    stale = [ip for ip, t in _last_generate_times.items() if t < cutoff]
-    for ip in stale:
-        del _last_generate_times[ip]
+    cutoff = now - RATE_LIMIT_WINDOW
+    for ip in list(_generate_history):
+        hist = _generate_history[ip]
+        while hist and hist[0] <= cutoff:
+            hist.popleft()
+        if not hist:
+            del _generate_history[ip]
+
+
+def check_rate_limit(ip, now):
+    """Return seconds to wait if the IP is over the limit, else record the request and return 0."""
+    prune_rate_limits(now)
+    hist = _generate_history.setdefault(ip, deque())
+    if len(hist) >= RATE_LIMIT_REQUESTS:
+        return max(1, int(hist[0] + RATE_LIMIT_WINDOW - now + 0.999))
+    hist.append(now)
+    return 0
 
 
 def load_services():
@@ -176,13 +192,9 @@ def api_services():
 
 @app.post("/api/generate")
 async def api_generate(req: GenerateRequest, request: Request):
-    now = time.time()
-    prune_rate_limits(now)
-    ip = client_ip(request)
-    last = _last_generate_times.get(ip, 0)
-    if now - last < RATE_LIMIT_SECONDS:
-        remaining = int(RATE_LIMIT_SECONDS - (now - last))
-        raise HTTPException(429, f"Rate limit: wait {remaining}s")
+    wait = check_rate_limit(client_ip(request), time.time())
+    if wait:
+        raise HTTPException(429, f"Rate limit: wait {wait}s")
 
     if not req.services:
         raise HTTPException(400, "No services selected")
@@ -195,8 +207,6 @@ async def api_generate(req: GenerateRequest, request: Request):
     valid_formats = set(CONTENT_TYPES.keys())
     if req.format not in valid_formats:
         raise HTTPException(400, f"Unknown format: {req.format}")
-
-    _last_generate_times[ip] = now
 
     cidrs = collect_cidrs(req.services, include_ipv6=req.ipv6)
 
