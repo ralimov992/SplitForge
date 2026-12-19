@@ -1,12 +1,12 @@
 # SplitForge
 
-Web tool for generating IP split-tunneling lists. Select services, pick a format, download a ready-to-import file.
+IP prefix lists of popular services for network engineers. Select services, pick a format, download a ready-to-import file.
 
 ## What It Does
 
-SplitForge automates the creation of CIDR lists for VPN split tunneling. Instead of manually maintaining IP ranges for each service, you check the boxes, choose a format, and get a file.
+SplitForge builds up-to-date CIDR lists for popular services, for use in routing policies (for example, tagging prefixes with BGP communities), firewall address lists and traffic engineering. Instead of manually maintaining IP ranges for each service, you check the boxes, choose a format, and get a file.
 
-**Supported clients:** Amnezia VPN, MikroTik, and any client that accepts CIDR lists.
+**Output:** JSON, MikroTik address-list scripts, and plain-text formats accepted by most routers and network clients.
 
 ## Quick Start
 
@@ -33,9 +33,9 @@ uvicorn app:app --host 0.0.0.0 --port 8000
 
 ## Available Services
 
-UI splits services into **Blacklist** (through VPN) and **Whitelist** (exclude from tunnel / RU).
+Services are grouped into two sets: international services and regional services. Each set can be routed by its own policy.
 
-### Blacklist
+### International services
 
 | Category | Services |
 |----------|----------|
@@ -51,7 +51,7 @@ UI splits services into **Blacklist** (through VPN) and **Whitelist** (exclude f
 | Files | Dropbox |
 | Other | RuTracker, Wikipedia |
 
-### Whitelist (RU)
+### Regional services
 
 | Category | Services |
 |----------|----------|
@@ -60,7 +60,7 @@ UI splits services into **Blacklist** (through VPN) and **Whitelist** (exclude f
 | Marketplaces | Ozon, Wildberries |
 | Retail | X5, Magnit, Lenta, DNS Shop, M.Video, VkusVill, Citilink, Lamoda |
 | Delivery | Russian Post, CDEK |
-| Streaming RU | Okko, IVI, Wink, Rutube |
+| Streaming | Okko, IVI, Wink, Rutube |
 | Government | Gosuslugi, FNS, SFR |
 | ISP / Providers | Rostelecom, MTS, MegaFon, Beeline, t2 / Tele2 |
 
@@ -74,11 +74,11 @@ git pull && docker-compose up -d --build
 
 | Format | Description |
 |--------|-------------|
-| `amnezia` | Amnezia VPN JSON |
+| `amnezia` | **JSON + hostname**: array of objects (`hostname`, `ip`, `ips`) |
 | `mikrotik` | MikroTik firewall address-list script |
 | `text` | One CIDR per line |
 | `comma` | Comma-separated on a single line |
-| `json` | Plain JSON array |
+| `json` | **JSON plain**: array of CIDR strings |
 
 ## API
 
@@ -88,12 +88,12 @@ Lists available services with IPv4 (`count`) and IPv6 (`count_v6`) CIDR counts.
 
 ### `POST /api/generate`
 
-Generates and downloads a file. Rate-limited to 10 requests per minute per client IP. Set `ipv6` to `true` to merge `<service>.v6.txt` ranges (needed for dual-stack clients that would otherwise bypass the VPN).
+Generates and downloads a file. Rate-limited to 10 requests per minute per client IP. Set `ipv6` to `true` to merge `<service>.v6.txt` ranges (needed for dual-stack clients, so IPv6 traffic follows the same routing policy).
 
 ```json
 {
   "services": ["youtube", "aws", "discord"],
-  "format": "amnezia",
+  "format": "json",
   "ipv6": false
 }
 ```
@@ -145,7 +145,7 @@ CIDRs are validated to exclude:
 - CGNAT, loopback, link-local, multicast, reserved
 - TEST-NET ranges
 
-`NON_BLOCKED_RU` in `validators.py` is empty — no Russian networks are filtered at validation time. RU whitelist services (banks, gov, retail, etc.) are selected explicitly and must pass through. Do not populate `NON_BLOCKED_RU` without review.
+`NON_BLOCKED_RU` in `validators.py` is empty — no extra networks are filtered at validation time. Regional services are selected explicitly and must pass through. Do not populate `NON_BLOCKED_RU` without review.
 
 ## Deployment
 
