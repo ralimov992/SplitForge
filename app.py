@@ -205,7 +205,8 @@ async def api_generate(req: GenerateRequest, request: Request):
     ext = FILE_EXTENSIONS[req.format]
     ct = CONTENT_TYPES[req.format]
     date_str = datetime.now().strftime("%Y-%m-%d")
-    filename = f"splitforge_{req.format}_{date_str}.{ext}"
+    file_tag = {"amnezia": "json_hostname"}.get(req.format, req.format)
+    filename = f"splitforge_{file_tag}_{date_str}.{ext}"
 
     from io import BytesIO
     return StreamingResponse(
