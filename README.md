@@ -88,7 +88,7 @@ Lists available services with IPv4 (`count`) and IPv6 (`count_v6`) CIDR counts.
 
 ### `POST /api/generate`
 
-Generates and downloads a file. Rate-limited to one request per 2 minutes. Set `ipv6` to `true` to merge `<service>.v6.txt` ranges (needed for dual-stack clients that would otherwise bypass the VPN).
+Generates and downloads a file. Rate-limited to 10 requests per minute per client IP. Set `ipv6` to `true` to merge `<service>.v6.txt` ranges (needed for dual-stack clients that would otherwise bypass the VPN).
 
 ```json
 {
