@@ -74,11 +74,11 @@ git pull && docker-compose up -d --build
 
 | Format | Description |
 |--------|-------------|
-| `amnezia` | JSON array of objects (`hostname`, `ip`, `ips`) |
+| `amnezia` | **JSON + hostname**: array of objects (`hostname`, `ip`, `ips`) |
 | `mikrotik` | MikroTik firewall address-list script |
 | `text` | One CIDR per line |
 | `comma` | Comma-separated on a single line |
-| `json` | Plain JSON array |
+| `json` | **JSON plain**: array of CIDR strings |
 
 ## API
 
@@ -93,7 +93,7 @@ Generates and downloads a file. Rate-limited to one request per 2 minutes. Set `
 ```json
 {
   "services": ["youtube", "aws", "discord"],
-  "format": "amnezia",
+  "format": "json",
   "ipv6": false
 }
 ```

@@ -1,6 +1,6 @@
 # Agent Instructions
 
-SplitForge is a web tool for generating IP split-tunneling lists for VPN clients (Amnezia VPN, MikroTik, and others). The user selects services, picks a format, and downloads a ready-to-import file.
+SplitForge is a web tool for generating per-service IP lists for routing (JSON, MikroTik, plain text). The user selects services, picks a format, and downloads a ready-to-import file.
 
 Read this file before any change. This file is the operating contract for agents.
 
@@ -104,7 +104,7 @@ Each service lives in `services/<name>/` with these files:
 
 **Why separate `.v6.txt`:** keeps existing IPv4 lists stable, lets the UI opt into IPv6 without changing default downloads, and avoids mixed-version sorting surprises in raw data files. Dual-stack clients otherwise bypass VPN over IPv6.
 
-**Amnezia JSON format** (produced only at compile time by `formatters.py`; IPv4 and IPv6 CIDRs use the same shape):
+**JSON + hostname format** (API id `amnezia`) (produced only at compile time by `formatters.py`; IPv4 and IPv6 CIDRs use the same shape):
 ```json
 [
   {"hostname": "142.250.0.0/15", "ip": "", "ips": []},
@@ -141,7 +141,7 @@ Services were originally migrated from the author's private notes. When adding a
 
 | Format | Description |
 |--------|-------------|
-| `amnezia` | Amnezia VPN JSON (`[{"hostname": "CIDR", "ip": "", "ips": []}]`) — IPv4 and IPv6 CIDRs |
+| `amnezia` | JSON + hostname (`[{"hostname": "CIDR", "ip": "", "ips": []}]`) — IPv4 and IPv6 CIDRs |
 | `mikrotik` | MikroTik script: `/ip firewall address-list` for IPv4 and `/ipv6 firewall address-list` for IPv6 |
 | `text` | One CIDR per line (mixed families when IPv6 is enabled) |
 | `comma` | Comma-separated CIDRs on a single line |
