@@ -7,7 +7,7 @@ Read this file before any change. This file is the operating contract for agents
 ## Language
 
 - **Think** in English, or in another language if it clearly improves reasoning for the model in use.
-- **Reply to the user in Russian only.** Widely known English terms are allowed (Git, commit, Docker, API, CIDR, split tunneling, and similar).
+- **Reply to the user in Russian only.** Widely known English terms are allowed (Git, commit, Docker, API, CIDR, BGP, and similar).
 - Write this file, code comments, and other agent-facing artifacts in English.
 
 ## Default Behavior
@@ -32,7 +32,7 @@ Expect this abbreviation often.
 
 ## Project Overview
 
-SplitForge generates CIDR lists for VPN split tunneling. Users pick services via checkboxes, choose an output format, and get a downloadable file.
+SplitForge generates per-service CIDR lists for network engineers (routing policies, BGP communities, firewall address lists). Users pick services via checkboxes, choose an output format, and get a downloadable file.
 
 **What it does NOT do:**
 - No user accounts or authentication.
@@ -102,7 +102,7 @@ Each service lives in `services/<name>/` with these files:
 
 **Naming:** folder name, txt filename, and script filename must all match. Use underscores in filenames (`youtube_update.py`, not `youtube-update.py`).
 
-**Why separate `.v6.txt`:** keeps existing IPv4 lists stable, lets the UI opt into IPv6 without changing default downloads, and avoids mixed-version sorting surprises in raw data files. Dual-stack clients otherwise bypass VPN over IPv6.
+**Why separate `.v6.txt`:** keeps existing IPv4 lists stable, lets the UI opt into IPv6 without changing default downloads, and avoids mixed-version sorting surprises in raw data files. Dual-stack networks otherwise route IPv6 traffic outside the policy.
 
 **JSON + hostname format** (API id `amnezia`) (produced only at compile time by `formatters.py`; IPv4 and IPv6 CIDRs use the same shape):
 ```json
@@ -125,7 +125,7 @@ Each service lives in `services/<name>/` with these files:
 - No interactive input (`input()` is forbidden)
 - Print a one-line summary on success covering what was written, e.g. `Updated <path>: <N> IPv4 ranges; <v6path>: <M> IPv6 ranges`
 
-**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for split tunneling through those clouds; a trimmed subset silently misses regions and services. Overlaps are collapsed in `write_service_lists` (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
+**AWS and GCP keep full official IPv4 lists** (issue #15, option 2). Do not hand-trim `aws.txt` / `gcp.txt` and do not skip them in `update-services.yml`. The update scripts write every IPv4 prefix from the vendor JSON feeds (`ip-ranges.amazonaws.com`, `gstatic.com/ipranges/cloud.json`). Full coverage is required for routing policies that target those clouds; a trimmed subset silently misses regions and services. Overlaps are collapsed in `write_service_lists` (`ipaddress.collapse_addresses`), which keeps the same coverage in fewer lines (AWS ~1.8k instead of ~8k, GCP ~470 instead of ~1k).
 
 ## Source of Services
 
@@ -157,7 +157,7 @@ Services were originally migrated from the author's private notes. When adding a
 - IPv6 reserved: `::/128`, `::1/128`, `::ffff:0:0/96`, NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), discard (`100::/64`), documentation (`2001:db8::/32`), ULA (`fc00::/7`), link-local (`fe80::/10`), multicast (`ff00::/8`)
 - Non-blocklisted Russian IPs (Yandex, Mail.ru, VK, Gosuslugi, etc.)
 
-`NON_BLOCKED_RU` is empty by design — no Russian IP filter is active. RU whitelist prefixes (banks, platforms, gov, retail, etc.) must never be added there; they are exclude-from-tunnel networks and must pass `validate_cidr`. Do not wire historical `BLOCKED_RU_CIDRS` into `NON_BLOCKED_RU` without review.
+`NON_BLOCKED_RU` is empty by design — no Russian IP filter is active. RU whitelist prefixes (banks, platforms, gov, retail, etc.) must never be added there; they are regular service networks and must pass `validate_cidr`. Do not wire historical `BLOCKED_RU_CIDRS` into `NON_BLOCKED_RU` without review.
 
 ## Rate Limiting
 

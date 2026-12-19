@@ -1,10 +1,10 @@
 # SplitForge
 
-Web tool for generating per-service IP lists for policy-based routing. Select services, pick a format, download a ready-to-import file.
+IP prefix lists of popular services for network engineers. Select services, pick a format, download a ready-to-import file.
 
 ## What It Does
 
-SplitForge builds up-to-date CIDR lists for popular services, for use in split-tunnel routing, firewall address lists and traffic policies. Instead of manually maintaining IP ranges for each service, you check the boxes, choose a format, and get a file.
+SplitForge builds up-to-date CIDR lists for popular services, for use in routing policies (for example, tagging prefixes with BGP communities), firewall address lists and traffic engineering. Instead of manually maintaining IP ranges for each service, you check the boxes, choose a format, and get a file.
 
 **Output:** JSON, MikroTik address-list scripts, and plain-text formats accepted by most routers and network clients.
 

@@ -632,7 +632,7 @@
 
         const i18n = {
             en: {
-                subtitle: "IP lists for split tunneling",
+                subtitle: "IP prefix lists for network engineers",
                 format: "Format",
                 ipv6: "Include IPv6",
                 selectAll: "Select all",
@@ -644,15 +644,15 @@
                 rateLimit: "Rate limit: wait ",
                 progress: "Fetching data... ",
                 about: "About",
-                blacklist: "Blacklist",
-                whitelist: "Whitelist",
+                blacklist: "International",
+                whitelist: "Regional",
                 aboutText: [
-                    "SplitForge collects IP ranges for VPN split tunneling. How ranges are found depends on where the service is hosted.",
+                    "SplitForge collects IP ranges of popular services for routing policies, BGP communities and firewall address lists. How ranges are found depends on where the service is hosted.",
                     "1. Official sources — services that publish their own IP ranges (AWS, GCP, Cloudflare, GitHub, Telegram).",
                     "2. BGP announcements — providers with their own networks are taken from public routing data (RIPEstat): Hetzner, DigitalOcean, Netflix, Steam, Zoom.",
                     "3. DNS resolution — services running on shared infrastructure (CDNs, clouds) are resolved from their domain names: OpenAI, DeepSeek, Spotify, Reddit and others.",
                     "Priority: official data first, then BGP, then DNS. DNS results are added as /32 or /128 only when not already covered by a known range.",
-                    "Enable Include IPv6 when clients are dual-stack — otherwise IPv6 traffic can bypass the VPN.",
+                    "Enable Include IPv6 for dual-stack networks, so IPv6 traffic follows the same policy.",
                     "Data is a snapshot taken when each update script runs. Rerun the scripts to refresh."
                 ],
                 groups: {
@@ -677,7 +677,7 @@
                     "ISP": "ISP / Providers"
                 },
                 groupHints: {
-                    "CDN": "Large shared networks — enabling a CDN sends thousands of unrelated sites through the VPN."
+                    "CDN": "Large shared networks — a CDN list covers thousands of unrelated sites."
                 },
                 services: {
                     "cloudflare": "Cloudflare",
@@ -728,7 +728,7 @@
                 }
             },
             ru: {
-                subtitle: "IP-листы для split tunneling",
+                subtitle: "Списки IP-префиксов для сетевых инженеров",
                 format: "Формат",
                 ipv6: "Включить IPv6",
                 selectAll: "Хочу всё",
@@ -740,15 +740,15 @@
                 rateLimit: "Подождите ",
                 progress: "Получение данных... ",
                 about: "О проекте",
-                blacklist: "Чёрный список",
-                whitelist: "Белый список",
+                blacklist: "Международные",
+                whitelist: "Региональные",
                 aboutText: [
-                    "SplitForge собирает IP-диапазоны для VPN split tunneling. Способ поиска диапазонов зависит от того, где размещён сервис.",
+                    "SplitForge собирает IP-диапазоны популярных сервисов для политик маршрутизации, BGP community и адресных списков файрвола. Способ поиска диапазонов зависит от того, где размещён сервис.",
                     "1. Официальные источники — сервисы, публикующие собственные диапазоны (AWS, GCP, Cloudflare, GitHub, Telegram).",
                     "2. BGP-анонсы — провайдеры с собственной сетью берутся из публичных данных маршрутизации (RIPEstat): Hetzner, DigitalOcean, Netflix, Steam, Zoom.",
                     "3. DNS-резолвинг — сервисы на общей инфраструктуре (CDN, облака) определяются по их доменам: OpenAI, DeepSeek, Spotify, Reddit и другие.",
                     "Приоритет: сначала официальные данные, затем BGP, затем DNS. Результаты DNS добавляются как /32 или /128 и только если ещё не покрыты известным диапазоном.",
-                    "Включайте IPv6, если у клиентов dual-stack — иначе IPv6-трафик может обойти VPN.",
+                    "Включайте IPv6 для dual-stack сетей, чтобы IPv6-трафик шёл по той же политике.",
                     "Данные — снимок на момент запуска скрипта обновления. Для актуальности перезапускайте скрипты."
                 ],
                 groups: {
@@ -773,7 +773,7 @@
                     "ISP": "Провайдеры"
                 },
                 groupHints: {
-                    "CDN": "Большие общие сети — включение CDN отправит через VPN тысячи чужих сайтов."
+                    "CDN": "Большие общие сети — список CDN покрывает тысячи чужих сайтов."
                 },
                 services: {
                     "cloudflare": "Cloudflare",
@@ -825,7 +825,7 @@
             }
         };
 
-        // Blacklist: foreign services for VPN tunnel.
+        // International services (tab id "blacklist").
         // CDN providers are opt-in only (default OFF). Cloudflare lives here, not in Cloud.
         const blacklistGroups = {
             "Cloud": ["aws", "gcp", "azure", "digitalocean", "hetzner"],
