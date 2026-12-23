@@ -11,7 +11,6 @@ origin allowlists / egress from edges to customer origins). It is not a full
 edge inventory and must not be treated as the sole source — a size compare of
 that feed against the ASN-derived on-disk list is a false shrink alarm.
 """
-import json
 import os
 import sys
 import urllib.request
@@ -23,7 +22,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from cidr_io import write_service_lists, add_network
+from cidr_io import write_service_lists, collect_asn_prefixes, ripestat, add_network
 
 # Origin ACL (egress-to-origin); short by design — supplementary only.
 V4_URL = "https://techdocs.akamai.com/property-manager/pdfs/akamai_ipv4_CIDRs.txt"
@@ -38,19 +37,12 @@ def fetch_lines(url):
     return [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
 
 
-def ripe_asn_ok(asn):
-    url = f"https://stat.ripe.net/data/as-overview/data.json?resource={asn}"
-    data = json.loads(urllib.request.urlopen(url, timeout=30).read())
-    holder = (data.get("data") or {}).get("holder") or ""
-    if "akamai" not in holder.lower():
-        raise ValueError(f"{asn} holder is not Akamai: {holder!r}")
-    return holder
-
-
-def ripe_prefixes(asn):
-    url = f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}"
-    data = json.loads(urllib.request.urlopen(url, timeout=60).read())
-    return [p["prefix"] for p in (data.get("data") or {}).get("prefixes") or [] if p.get("prefix")]
+def ripe_holder(asn):
+    try:
+        return ripestat("as-overview", asn).get("holder") or ""
+    except Exception as e:
+        print(f"Error: RIPEstat {asn} unavailable ({e}), keeping existing data", file=sys.stderr)
+        sys.exit(1)
 
 
 v4 = set()
@@ -70,14 +62,15 @@ except Exception as e:
 
 asn_ok = False
 for asn in ASNS:
-    try:
-        holder = ripe_asn_ok(asn)
-        print(f"Info: {asn} holder confirmed: {holder}", file=sys.stderr)
-        for prefix in ripe_prefixes(asn):
-            if add_network(v4, v6, prefix):
-                asn_ok = True
-    except Exception as e:
-        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
+    holder = ripe_holder(asn)
+    if "akamai" not in holder.lower():
+        print(f"Warning: {asn} holder is not Akamai: {holder!r}, skipping", file=sys.stderr)
+        continue
+    print(f"Info: {asn} holder confirmed: {holder}", file=sys.stderr)
+    before = len(v4) + len(v6)
+    collect_asn_prefixes(v4, v6, [asn], timeout=60)
+    if len(v4) + len(v6) > before:
+        asn_ok = True
 
 if not asn_ok:
     print("Error: Akamai ASN prefixes unavailable, keeping existing data", file=sys.stderr)

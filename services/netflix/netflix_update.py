@@ -4,7 +4,7 @@
 AS11403 (NYI) removed 2026-12-04: holder is NYINTERNET, not Netflix.
 AS55095 (AS-NFLXCORP) added: Netflix Inc corporate ASN.
 """
-import json, urllib.request, ipaddress, os, sys, subprocess
+import os, sys, subprocess
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "netflix.txt")
@@ -13,7 +13,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from cidr_io import write_service_lists, add_network, add_address, resolve_host
+from cidr_io import write_service_lists, collect_asn_prefixes, add_network, add_address, resolve_host
 
 ASNS = ["AS2906", "AS40027", "AS55095"]
 HOSTS = ["www.netflix.com", "api.netflix.com", "app.netflix.com"]
@@ -26,21 +26,7 @@ def resolve(host):
 
 v4 = set()
 v6 = set()
-for asn in ASNS:
-    try:
-        data = json.loads(urllib.request.urlopen(
-            f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}", timeout=30).read())
-        for p in data.get("data", {}).get("prefixes", []):
-            try:
-                net = ipaddress.ip_network(p["prefix"], strict=False)
-                if net.version == 4:
-                    v4.add(str(net))
-                else:
-                    v6.add(str(net))
-            except (ValueError, KeyError):
-                pass
-    except Exception as e:
-        print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
+collect_asn_prefixes(v4, v6, ASNS)
 
 covered = list(v4) + list(v6)
 for host in HOSTS:

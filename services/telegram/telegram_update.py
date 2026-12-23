@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Обновляет telegram.txt / telegram.v6.txt — cidr.txt + RIPEstat ASN + DNS"""
-import json, urllib.request, ipaddress, os, sys
+import urllib.request, ipaddress, os, sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_OUT = os.path.join(SCRIPT_DIR, "telegram.txt")
@@ -9,7 +9,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from cidr_io import write_service_lists, add_address, resolve_host
+from cidr_io import write_service_lists, fetch_asn_prefixes, add_address, resolve_host
 
 CIDR_URL = "https://core.telegram.org/resources/cidr.txt"
 # AS211157 added 2026-12-04 (Telegram-AS, same org; covers 91.105.192.0/23 + 185.76.151.0/24)
@@ -49,20 +49,21 @@ except Exception as e:
 ripe_ok = False
 for asn in ASNS:
     try:
-        data = json.loads(urllib.request.urlopen(
-            f"https://stat.ripe.net/data/announced-prefixes/data.json?resource={asn}", timeout=30).read())
-        for p in data.get("data", {}).get("prefixes", []):
-            try:
-                net = ipaddress.ip_network(p["prefix"], strict=False)
-                if net.version == 4:
-                    v4_nets.add(net)
-                else:
-                    v6_nets.add(net)
-                ripe_ok = True
-            except (ValueError, KeyError):
-                pass
+        prefixes = fetch_asn_prefixes(asn)
     except Exception as e:
+        # Not fatal: FALLBACK below always supplies the full baseline.
         print(f"Warning: RIPEstat {asn} failed: {e}", file=sys.stderr)
+        continue
+    for prefix in prefixes:
+        try:
+            net = ipaddress.ip_network(prefix, strict=False)
+        except ValueError:
+            continue
+        if net.version == 4:
+            v4_nets.add(net)
+        else:
+            v6_nets.add(net)
+        ripe_ok = True
 
 if not primary_ok and not ripe_ok:
     print(
