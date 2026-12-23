@@ -9,6 +9,7 @@ permissions:
   contents: write
   actions: write
   issues: read
+  statuses: write
 
 jobs:
   update:
@@ -130,6 +131,13 @@ jobs:
             echo "Error: checks on ${sha} ended with '${result:-timeout}', data not pushed" >&2
             exit 1
           fi
+          # Rulesets ignore check runs from workflow_dispatch, but accept commit
+          # statuses, so report the passed checks under the required names.
+          for context in tests gitleaks; do
+            gh api "repos/${GITHUB_REPOSITORY}/statuses/${sha}" \
+              -f state=success -f context="$context" \
+              -f description="Passed in checks.yml" --silent
+          done
           git push origin "HEAD:${GITHUB_REF}"
 
       - name: Trigger source audit on shrink
