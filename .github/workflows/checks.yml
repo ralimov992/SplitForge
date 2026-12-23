@@ -3,6 +3,8 @@ name: Checks
 on:
   pull_request:
     branches: [main]
+  # update-services.yml runs these checks on its data commit before main.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -44,8 +46,8 @@ jobs:
         run: '"$RUNNER_TEMP/gitleaks" dir . --redact --verbose --no-banner'
 
       # A leak removed by a later commit of the same PR still stays in history.
-      - name: Scan PR commits
+      - name: Scan new commits
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || 'origin/main' }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: '"$RUNNER_TEMP/gitleaks" git . --log-opts="$BASE..$HEAD" --redact --verbose --no-banner'

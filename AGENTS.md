@@ -66,7 +66,7 @@ splitforge/
 ├── README.md               # Human-facing project overview
 ├── .github/
 │   └── workflows/
-│       ├── checks.yml           # GitHub Actions: tests and gitleaks on every PR
+│       ├── checks.yml           # GitHub Actions: tests and gitleaks on every PR and nightly data commit
 │       ├── update-services.yml  # GitHub Actions: daily script runner
 │       └── deploy.yml           # GitHub Actions: code deploy to VPS
 ├── static/
