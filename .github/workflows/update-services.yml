@@ -95,13 +95,42 @@ jobs:
             echo "Sharp shrink for: ${SERVICES}"
           fi
 
-      - name: Commit and push if changed
+      # main only accepts commits that passed the tests and gitleaks checks.
+      # Run them on a temporary branch, then push the same commit to main.
+      - name: Commit, check and push if changed
         if: always()
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CHECK_BRANCH: service-data/${{ github.run_id }}-${{ github.run_attempt }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add services/*/*.txt services/*/*.v6.txt
-          git diff --staged --quiet || (git commit -m "chore: update service data [skip ci]" && git push)
+          if git diff --staged --quiet; then
+            echo "No data changes."
+            exit 0
+          fi
+          git commit -m "chore: update service data [skip ci]"
+          sha=$(git rev-parse HEAD)
+
+          trap 'git push origin --delete "$CHECK_BRANCH" || true' EXIT
+          git push origin "HEAD:refs/heads/${CHECK_BRANCH}"
+          gh workflow run checks.yml --ref "$CHECK_BRANCH"
+
+          result=""
+          for _ in $(seq 60); do
+            sleep 10
+            result=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/checks.yml/runs?event=workflow_dispatch&head_sha=${sha}" \
+              --jq '.workflow_runs[0] | select(.status == "completed") | .conclusion' || true)
+            [ -z "$result" ] || break
+          done
+          if [ "$result" != "success" ]; then
+            echo "Error: checks on ${sha} ended with '${result:-timeout}', data not pushed" >&2
+            exit 1
+          fi
+          git push origin "HEAD:${GITHUB_REF}"
 
       - name: Trigger source audit on shrink
         if: always() && steps.shrink.outputs.services != ''
