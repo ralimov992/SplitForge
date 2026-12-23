@@ -56,12 +56,17 @@ SplitForge generates per-service CIDR lists for network engineers (routing polic
 splitforge/
 ├── app.py                  # FastAPI application: API endpoints + business logic
 ├── requirements.txt        # Python dependencies
+├── requirements-dev.txt    # Test dependencies
+├── .gitleaks.toml          # Secret and host data scanner rules
+├── .pre-commit-config.yaml # Local gitleaks hook
+├── tests/                  # pytest: output formats, rate limit
 ├── Dockerfile
 ├── docker-compose.yml
 ├── AGENTS.md               # This file. Agent contract.
 ├── README.md               # Human-facing project overview
 ├── .github/
 │   └── workflows/
+│       ├── checks.yml           # GitHub Actions: tests and gitleaks on every PR
 │       ├── update-services.yml  # GitHub Actions: daily script runner
 │       └── deploy.yml           # GitHub Actions: code deploy to VPS
 ├── static/
@@ -213,5 +218,6 @@ The stand holds no secrets: no `.env`, no tokens, and the only key is a read-onl
 ## Sensitive Data
 
 - No API keys or tokens in the repo.
+- No real host IPs, private domains, e-mails or SSH targets. gitleaks (`.gitleaks.toml`) checks this in pre-commit and on every PR. Use documentation ranges and `example.com` in examples.
 - No user data collection.
 - Rate limiting is IP-based, ephemeral, in-memory only.

@@ -31,6 +31,14 @@ pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
+### Development
+
+```bash
+pip install -r requirements-dev.txt pre-commit
+pre-commit install   # gitleaks blocks commits with secrets or host data
+python -m pytest
+```
+
 ## Available Services
 
 Services are grouped into two sets: international services and regional services. Each set can be routed by its own policy.
