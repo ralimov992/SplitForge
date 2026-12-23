@@ -4,11 +4,19 @@ import ipaddress
 import json
 import os
 import sys
+import time
 import urllib.request
 
 # Refuse overwrite when a collected list is sharply smaller than the on-disk file.
 # Partial source failures must not replace a good list with a truncated one (#49).
 MIN_LIST_RATIO = 0.5
+
+# Per-service exceptions, shared with tools/detect_list_shrink.py.
+# airbnb is DNS-only and its answer swings between 5 and 15 addresses (#89).
+SERVICE_MIN_LIST_RATIO = {"airbnb": 0.25}
+
+RIPESTAT_URL = "https://stat.ripe.net/data/{endpoint}/data.json?resource={resource}"
+RIPESTAT_RETRY_PAUSE = 5  # seconds, multiplied by the attempt number
 
 
 def v6_path_for(out_path):
@@ -45,12 +53,12 @@ def _existing_networks(path):
     return nets
 
 
-def _reject_sharp_shrink(path, new_cidrs, family):
+def _reject_sharp_shrink(path, new_cidrs, family, min_ratio=MIN_LIST_RATIO):
     """Refuse when the new list is sharply smaller than the old one.
 
     Two dimensions, both after collapse: number of networks and address
-    space. Each trips only if it fell below MIN_LIST_RATIO *and* more than
-    1 - MIN_LIST_RATIO of the old list is no longer covered. So collapsing,
+    space. Each trips only if it fell below min_ratio *and* more than
+    1 - min_ratio of the old list is no longer covered. So collapsing,
     merging /32s into a covering prefix and DNS rotation pass, while lost
     DNS /32s next to big static prefixes or a wide prefix replaced by a
     narrow one are refused."""
@@ -79,17 +87,17 @@ def _reject_sharp_shrink(path, new_cidrs, family):
         lost_cov += sum(r.num_addresses for r in remaining)
     old_cov = sum(o.num_addresses for o in old_nets)
     new_cov = sum(n.num_addresses for n in new_nets)
-    max_loss = 1 - MIN_LIST_RATIO
+    max_loss = 1 - min_ratio
     # A dimension trips only when it both shrank and lost old networks:
     # DNS rotation (same size, new IPs) and consolidation (fewer lines,
     # nothing lost) both pass.
     # The line check also needs the address space not to have grown: CDN
     # edges (e.g. CloudFront IPv6 for huggingface) rotate into fewer, wider
     # prefixes, which is not a loss.
-    lines_bad = (len(new_nets) < len(old_nets) * MIN_LIST_RATIO
+    lines_bad = (len(new_nets) < len(old_nets) * min_ratio
                  and lost_lines > len(old_nets) * max_loss
                  and new_cov < old_cov)
-    cov_bad = (new_cov < old_cov * MIN_LIST_RATIO
+    cov_bad = (new_cov < old_cov * min_ratio
                and lost_cov > old_cov * max_loss)
     if not lines_bad and not cov_bad:
         return False
@@ -97,7 +105,7 @@ def _reject_sharp_shrink(path, new_cidrs, family):
         f"Error: {family} list shrank too sharply "
         f"(networks {len(new_nets)}/{len(old_nets)}, lost {lost_lines}; "
         f"addresses {new_cov}/{old_cov}, lost {lost_cov}; "
-        f"min ratio {MIN_LIST_RATIO:g}); keeping {path}",
+        f"min ratio {min_ratio:g}); keeping {path}",
         file=sys.stderr,
     )
     return True
@@ -116,12 +124,12 @@ def _collapse(cidrs):
     return [str(n) for n in ipaddress.collapse_addresses(nets)]
 
 
-def write_service_lists(out_v4, v4, out_v6=None, v6=None):
+def write_service_lists(out_v4, v4, out_v6=None, v6=None, min_ratio=MIN_LIST_RATIO):
     """Write IPv4/IPv6 CIDR lists after collapsing overlaps.
 
     Empty IPv4 or IPv6 keeps the existing file of that family (a stale
     ``.v6.txt`` is reported on stderr, not deleted). Refuses to overwrite when
-    a non-empty new list's collapsed line count or coverage is below MIN_LIST_RATIO of the
+    a non-empty new list's collapsed line count or coverage is below min_ratio of the
     existing file (exit 1, no write). Returns True if at least one file was
     written. Prints the AGENTS summary line. Exits
     non-zero when nothing was collected.
@@ -135,9 +143,9 @@ def write_service_lists(out_v4, v4, out_v6=None, v6=None):
         print("Error: no ranges collected, keeping existing data", file=sys.stderr)
         sys.exit(1)
 
-    if v4 and _reject_sharp_shrink(out_v4, v4, "IPv4"):
+    if v4 and _reject_sharp_shrink(out_v4, v4, "IPv4", min_ratio):
         sys.exit(1)
-    if v6 and _reject_sharp_shrink(out_v6, v6, "IPv6"):
+    if v6 and _reject_sharp_shrink(out_v6, v6, "IPv6", min_ratio):
         sys.exit(1)
 
     parts = []
@@ -196,6 +204,57 @@ def add_address(v4, v6, addr, covered=None):
     else:
         v6.add(f"{ip}/128")
     return True
+
+
+def ripestat(endpoint, resource, timeout=30, retries=2):
+    """RIPEstat ``data`` object. Logs every failed attempt, raises after the last."""
+    url = RIPESTAT_URL.format(endpoint=endpoint, resource=resource)
+    attempts = retries + 1
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as resp:
+                body = json.loads(resp.read())
+            data = body.get("data") if isinstance(body, dict) else None
+            if not isinstance(data, dict) or body.get("status", "ok") != "ok":
+                raise ValueError("unexpected RIPEstat response")
+            return data
+        except Exception as e:
+            print(
+                f"Warning: RIPEstat {endpoint} {resource} attempt "
+                f"{attempt}/{attempts} failed: {type(e).__name__}: {e}",
+                file=sys.stderr,
+            )
+            if attempt == attempts:
+                raise
+            time.sleep(RIPESTAT_RETRY_PAUSE * attempt)
+
+
+def fetch_asn_prefixes(asn, timeout=30, retries=2):
+    """Prefixes announced by an ASN. An empty list is a valid answer (silent ASN)."""
+    prefixes = ripestat("announced-prefixes", asn, timeout, retries).get("prefixes")
+    if not isinstance(prefixes, list):
+        raise ValueError(f"no prefix list in RIPEstat response for {asn}")
+    return [p["prefix"] for p in prefixes if p.get("prefix")]
+
+
+def collect_asn_prefixes(v4, v6, asns, timeout=30):
+    """Add the prefixes of every ASN, or exit 1 if any ASN stays unavailable.
+
+    Exiting before the write keeps both list files as they are: a list missing
+    one ASN can be too small a loss for the shrink guard to notice (#89).
+    """
+    for asn in asns:
+        try:
+            prefixes = fetch_asn_prefixes(asn, timeout=timeout)
+        except Exception as e:
+            print(
+                f"Error: RIPEstat {asn} unavailable ({type(e).__name__}: {e}), "
+                "keeping existing data",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        for prefix in prefixes:
+            add_network(v4, v6, prefix)
 
 
 def resolve_host(host, servers=("8.8.8.8", "")):

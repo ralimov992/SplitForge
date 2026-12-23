@@ -9,7 +9,7 @@ OUT = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT
 _ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
 if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
-from cidr_io import write_service_lists, add_network, add_address, resolve_host
+from cidr_io import SERVICE_MIN_LIST_RATIO, write_service_lists, add_network, add_address, resolve_host
 
 HOSTS = ["airbnb.com", "www.airbnb.com", "api.airbnb.com"]
 DNS_SERVERS = ["8.8.8.8", ""]
@@ -29,4 +29,4 @@ if not v4 and not v6:
     print("Error: no ranges collected, keeping existing data", file=sys.stderr)
     sys.exit(1)
 
-write_service_lists(OUT, v4, v6=v6)
+write_service_lists(OUT, v4, v6=v6, min_ratio=SERVICE_MIN_LIST_RATIO["airbnb"])

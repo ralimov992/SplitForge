@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Detect empty/deleted/sharply shrunk service CIDR lists vs a git base (#52).
 
-Threshold is the single constant MIN_LIST_RATIO from cidr_io (0.5): a list
+Threshold is MIN_LIST_RATIO from cidr_io (0.5), or the service's own value in
+SERVICE_MIN_LIST_RATIO: a list
 trips when it is gone, empty, or its non-empty CIDR line count falls below
 that fraction of the pre-run count (same “more than 2×” bar as #49).
 
@@ -19,7 +20,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
-from cidr_io import MIN_LIST_RATIO  # noqa: E402
+from cidr_io import MIN_LIST_RATIO, SERVICE_MIN_LIST_RATIO  # noqa: E402
 
 # One shrink threshold for #52 — shared with write_service_lists (#49).
 SHRINK_RATIO = MIN_LIST_RATIO
@@ -128,11 +129,12 @@ def detect_shrunk_services(base="HEAD"):
             tripped[service] = tripped.get(service, [])
             tripped[service].append(f"{rel}: empty (was {old_n})")
             continue
-        if new_n < old_n * SHRINK_RATIO:
+        ratio = SERVICE_MIN_LIST_RATIO.get(service, SHRINK_RATIO)
+        if new_n < old_n * ratio:
             tripped[service] = tripped.get(service, [])
             tripped[service].append(
                 f"{rel}: {new_n}/{old_n} lines "
-                f"(< {SHRINK_RATIO:g} × old)"
+                f"(< {ratio:g} × old)"
             )
     return sorted(tripped), tripped
 
